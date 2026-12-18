@@ -18,9 +18,8 @@ describe('guided boxing', () => {
     expect(roundsDone(s, 100)).toBe(1);
     expect(workSecDone(s, 100 + 40)).toBe(60 + 44);
   });
-  it('says defense moves in full and names punches when asked', () => {
-    expect(speakCombo([1, 2, 3, 'SL', 'RR'], true)).toBe('1, 2, 3 hook, slip left, roll right');
-    expect(speakCombo([1, 2, 3], false)).toBe('1, 2, 3');
+  it('says punches by number and defense moves in full', () => {
+    expect(speakCombo([1, 2, 3, 'SL', 'RR'])).toBe('1, 2, 3, slip left, roll right');
   });
   it('keeps warm-ups short and avoids repeating the same combo', () => {
     let r = 0.1;
@@ -34,9 +33,9 @@ describe('guided boxing', () => {
     for (let i = 0; i < 50; i++) expect(pickCombo('power', { warmup: false, round: 2, rounds: 5, last }, rand).join()).not.toBe(last.join());
   });
   it('easy pace calls a short combo about every 4 to 5 seconds', () => {
-    const g = comboGapSec([1, 2], 'easy', 'cardio', true);
+    const g = comboGapSec([1, 2], 'easy', 'cardio');
     expect(g).toBeGreaterThan(3.5);
     expect(g).toBeLessThan(5.5);
-    expect(comboGapSec([1, 2], 'fast', 'cardio', true)).toBeLessThan(g);
+    expect(comboGapSec([1, 2], 'fast', 'cardio')).toBeLessThan(g);
   });
 });
