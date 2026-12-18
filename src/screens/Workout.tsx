@@ -11,7 +11,7 @@ import {
 import { addRest, skipRest, startRest, useRest } from '../lib/rest';
 import { haptic } from '../lib/haptics';
 import type { CardioBlock, CardioSegment, Effort, Exercise, SetEntry, Side, Unit, Workout, WorkoutEntry } from '../lib/types';
-import { Chips, Sheet, Stepper } from '../components/ui';
+import { Chips, Sheet, Stepper, Chevron } from '../components/ui';
 import { AddExerciseSheet } from './AddExercise';
 import { MuscleEditor } from './Exercises';
 
@@ -63,7 +63,7 @@ export function WorkoutScreen({ id }: { id: string }) {
       <div className="timerbar">
         <div className="row between">
           <div className="row">
-          <button className="btn xs ghost" aria-label="Home" onClick={() => nav.go({ name: 'home' })}>‹</button>
+          <button className="btn sm" aria-label="Home" style={{ padding: '0 10px' }} onClick={() => nav.go({ name: 'home' })}><Chevron dir="left" circle={false} /></button>
           <div>
             <div className="label">{editingPast ? 'Editing past workout' : paused ? 'Paused' : 'Workout'}</div>
             <div className="clock">{editingPast ? new Date(w.startedAt).toLocaleDateString() : fmtClock(elapsed)}</div>
@@ -260,7 +260,7 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
             {entry.supersetGroup ? ' · superset' : ''}
           </div>
         </div>
-        <span className="muted">{open ? '▴' : '▾'}</span>
+        <Chevron dir={open ? 'up' : 'down'} />
       </div>
       {open && (
         <div className="ex-body stack">

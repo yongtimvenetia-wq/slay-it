@@ -1,3 +1,4 @@
+import { Chevron } from '../components/ui';
 import { useState } from 'react';
 import { useData, useNav } from '../lib/hooks';
 import { dayKey, fmtDuration, muscleBreakdown, startOfWeek, workoutDurationMs } from '../lib/logic';
@@ -24,6 +25,8 @@ export function HistoryScreen() {
     const end = new Date(start); end.setDate(end.getDate() + 7);
     return Math.round(finished.filter((w) => w.startedAt >= start && w.startedAt < end.getTime()).reduce((a, w) => a + workoutDurationMs(w), 0) / 60000);
   };
+  const inMonth = finished.filter((w) => { const d = new Date(w.startedAt); return d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear(); });
+  const monthStats = { days: new Set(inMonth.map((w) => dayKey(w.startedAt))).size, minutes: Math.round(inMonth.reduce((a, w) => a + workoutDurationMs(w), 0) / 60000) };
   const shift = (n: number) => { const x = new Date(month); x.setMonth(x.getMonth() + n); setMonth(x.getTime()); };
   const today = dayKey(Date.now());
 
@@ -32,16 +35,19 @@ export function HistoryScreen() {
       <h1>History</h1>
       <div className="card">
         <div className="row between mb">
-          <button className="btn xs" onClick={() => shift(-1)}>‹</button>
+          <button className="btn sm" aria-label="Previous month" onClick={() => shift(-1)}><Chevron dir="left" circle={false} /></button>
           <h3>{m.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h3>
-          <button className="btn xs" onClick={() => shift(1)}>›</button>
+          <button className="btn sm" aria-label="Next month" onClick={() => shift(1)}><Chevron dir="right" circle={false} /></button>
         </div>
         <div className="cal">
           {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x, i) => <div key={i} className="h">{x}</div>)}
-          <div className="h">Min</div>
           {weeks.map((wk) => (
-            <Week key={wk[0]} days={wk} month={m.getMonth()} byDay={byDay} today={today} minutes={weekMinutes(wk[0])} onDay={(k) => nav.go({ name: 'day', key: k })} />
+            <Week key={wk[0]} days={wk} month={m.getMonth()} byDay={byDay} today={today} onDay={(k) => nav.go({ name: 'day', key: k })} />
           ))}
+        </div>
+        <div className="row mt" style={{ gap: 10 }}>
+          <div className="info grow center"><div className="label">This week</div><div style={{ fontWeight: 800, fontSize: 20, marginTop: 2 }}>{weekMinutes(startOfWeek(Date.now()))} min</div></div>
+          <div className="info grow center"><div className="label">{m.toLocaleDateString(undefined, { month: 'long' })}</div><div style={{ fontWeight: 800, fontSize: 20, marginTop: 2 }}>{monthStats.days} day{monthStats.days === 1 ? "" : "s"} · {monthStats.minutes} min</div></div>
         </div>
       </div>
       <div className="card">
@@ -53,7 +59,7 @@ export function HistoryScreen() {
   );
 }
 
-function Week({ days, month, byDay, today, minutes, onDay }: { days: number[]; month: number; byDay: Record<string, unknown[]>; today: string; minutes: number; onDay: (k: string) => void }) {
+function Week({ days, month, byDay, today, onDay }: { days: number[]; month: number; byDay: Record<string, unknown[]>; today: string; onDay: (k: string) => void }) {
   return (
     <>
       {days.map((ts) => {
@@ -65,7 +71,6 @@ function Week({ days, month, byDay, today, minutes, onDay }: { days: number[]; m
           </button>
         );
       })}
-      <div className="wk">{minutes ? `${minutes}` : ''}</div>
     </>
   );
 }
@@ -86,7 +91,7 @@ export function WorkoutRow({ id }: { id: string }) {
         <div className="small muted">{fmtDuration(workoutDurationMs(w))} · {names.length} exercise{names.length === 1 ? '' : 's'}{b.cardioMinutes ? ` · ${b.cardioMinutes} min cardio` : ''}</div>
         <div className="tiny muted" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{names.join(', ')}</div>
       </div>
-      <span className="muted">›</span>
+      <Chevron dir="right" />
     </div>
   );
 }
@@ -99,7 +104,7 @@ export function DayScreen({ dayKey: k }: { dayKey: string }) {
   const date = new Date(y, mo - 1, d);
   return (
     <div className="stack">
-      <button className="btn sm ghost" onClick={nav.back}>‹ Back</button>
+      <button className="btn sm ghost" onClick={nav.back}><Chevron dir="left" circle={false} /> Back</button>
       <h1>{date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</h1>
       <div className="card">
         {list.map((w) => <WorkoutRow key={w.id} id={w.id} />)}

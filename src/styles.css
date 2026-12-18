@@ -130,7 +130,7 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-size: 13px; colo
 .list-item:last-child { border-bottom: 0; }
 
 /* Calendar */
-.cal { display: grid; grid-template-columns: repeat(7, 1fr) 54px; gap: 4px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .cal .h { font-size: 11px; color: var(--muted); text-align: center; font-weight: 700; padding: 4px 0; }
 .cal .d { aspect-ratio: 1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; background: var(--surface-2); cursor: pointer; position: relative; border: 0; }
 .cal .d.out { opacity: .3; }
@@ -156,3 +156,5 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-size: 13px; colo
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600; z-index: 60; font-size: 14px; max-width: 90vw; }
 svg.chart { width: 100%; height: 160px; display: block; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; }
+.chev { flex: none; width: 40px; height: 40px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; background: var(--lilac-soft); color: var(--lilac); }
+.btn .chev { width: auto; height: auto; background: none; }

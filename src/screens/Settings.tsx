@@ -6,7 +6,7 @@ import { db } from '../lib/db';
 import {
   guestDataCount, importGuestData, resetPassword, setNewPassword, signInEmail, signOut, signUpEmail, syncNow,
 } from '../lib/sync';
-import { Stepper } from '../components/ui';
+import { Stepper, Chevron } from '../components/ui';
 import type { Settings } from '../lib/types';
 import { useInstall } from '../lib/install';
 import { MY_EXERCISE_IDS } from '../lib/seed';
@@ -30,7 +30,7 @@ export function SettingsScreen() {
             <div style={{ fontWeight: 700, marginTop: 4 }}>{sync.user ? (sync.user.email ?? sync.user.name ?? 'Signed in') : 'Guest on this phone'}</div>
             <div className="small muted">{sync.user ? (sync.lastSyncAt ? `Last synced ${new Date(sync.lastSyncAt).toLocaleString()}` : 'Not synced yet') : 'Sign in to back up and switch phones'}</div>
           </div>
-          <span className="muted">›</span>
+          <Chevron dir="right" />
         </div>
       </div>
 
@@ -122,7 +122,7 @@ export function AccountScreen() {
   if (!sync.enabled) {
     return (
       <div className="stack">
-        <button className="btn sm ghost" onClick={nav.back}>‹ Back</button>
+        <button className="btn sm ghost" onClick={nav.back}><Chevron dir="left" circle={false} /> Back</button>
         <h1>Account</h1>
         <div className="card stack">
           <p>Sign-in isn't switched on yet. Until it is, you're using Slay It as a guest: everything is saved on this phone only.</p>
@@ -148,7 +148,7 @@ export function AccountScreen() {
   if (sync.user) {
     return (
       <div className="stack">
-        <button className="btn sm ghost" onClick={nav.back}>‹ Back</button>
+        <button className="btn sm ghost" onClick={nav.back}><Chevron dir="left" circle={false} /> Back</button>
         <h1>Account</h1>
         <div className="card stack">
           <div><div className="label">Signed in as</div><div style={{ fontWeight: 700, marginTop: 4 }}>{sync.user.email ?? sync.user.name}</div></div>
@@ -187,7 +187,7 @@ export function AccountScreen() {
 
   return (
     <div className="stack">
-      <button className="btn sm ghost" onClick={nav.back}>‹ Back</button>
+      <button className="btn sm ghost" onClick={nav.back}><Chevron dir="left" circle={false} /> Back</button>
       <h1>{mode === 'in' ? 'Sign in' : 'Create account'}</h1>
       <p className="muted small">Your workouts sync to your account, so a new phone gets everything back after you sign in. Each account's workouts are private.</p>
       <div className="card stack">
@@ -256,7 +256,7 @@ export function SetupScreen({ onDone }: { onDone?: () => void }) {
               <div style={{ fontWeight: 600 }}>{e.pinned ? '📌 ' : ''}{e.name}</div>
               <div className="small muted">{e.primaryMuscles.join(' and ')}{e.unit === 'setting' ? ' · machine setting' : ''}</div>
             </div>
-            <span className="muted">›</span>
+            <Chevron dir="right" />
           </div>
         ))}
         <p className="small muted mt">📌 Lying single-leg hip abduction and single-leg press are pinned to your progress view, with your left side first.</p>

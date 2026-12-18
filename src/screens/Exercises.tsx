@@ -3,7 +3,7 @@ import { useData, useNav } from '../lib/hooks';
 import { saveExercise } from '../lib/actions';
 import { uid, softDelete } from '../lib/db';
 import { MUSCLES } from '../lib/seed';
-import { Chips, SearchInput, Sheet, TrendChart } from '../components/ui';
+import { Chips, SearchInput, Sheet, TrendChart, Chevron } from '../components/ui';
 import {
   cardioSummary, compareSide, describeEntry, findLastSession, fmtWeight, personalBests, sideDone, workingSets,
 } from '../lib/logic';
@@ -45,7 +45,7 @@ export function ExercisesScreen() {
                 <div style={{ fontWeight: 600 }}>{e.pinned ? '📌 ' : ''}{e.name}{e.avoid ? <span className="small" style={{ color: 'var(--warn)' }}> · avoid</span> : null}</div>
                 <div className="small muted">{TYPES.find((t) => t.v === e.type)?.label} · {e.primaryMuscles.join(', ') || (e.type === 'cardio' || e.type === 'rounds' ? 'Cardio' : 'No muscles')}</div>
               </div>
-              <span className="muted">›</span>
+              <Chevron dir="right" />
             </div>
           ))}
         </div>
@@ -193,7 +193,7 @@ export function ExerciseDetail({ id }: { id: string }) {
   return (
     <div className="stack">
       <div className="row between">
-        <button className="btn sm ghost" onClick={nav.back}>‹ Back</button>
+        <button className="btn sm ghost" onClick={nav.back}><Chevron dir="left" circle={false} /> Back</button>
         <button className="btn sm" onClick={() => setEditing(true)}>Edit</button>
       </div>
       <h1>{ex.name}</h1>
@@ -211,7 +211,7 @@ export function ExerciseDetail({ id }: { id: string }) {
           {pbs.map((p) => (
             <div key={p.label + p.value} className="list-item" onClick={() => nav.go({ name: 'summary', id: p.workoutId })}>
               <div className="grow"><div className="small muted">{p.label}</div><div style={{ fontWeight: 700 }}>{p.value}</div></div>
-              <span className="small muted">{new Date(p.startedAt).toLocaleDateString()} ›</span>
+              <span className="small muted">{new Date(p.startedAt).toLocaleDateString()}</span><Chevron dir="right" />
             </div>
           ))}
           <p className="tiny muted mt">Warm-ups and unfinished sets are excluded. Machine settings are compared only on the same machine and never ranked as weight.</p>
@@ -237,7 +237,7 @@ export function ExerciseDetail({ id }: { id: string }) {
               <div>{describeEntry(e, ex)}</div>
               {e.note && <div className="small muted">{e.note}</div>}
             </div>
-            <span className="muted">›</span>
+            <Chevron dir="right" />
           </div>
         ))}
       </div>
