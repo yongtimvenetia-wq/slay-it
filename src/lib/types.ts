@@ -150,4 +150,22 @@ export interface Settings extends Synced {
   setupDone?: boolean;
   defaultUnit: 'lb' | 'kg';
   distanceUnit: 'mi' | 'km';
+  profile?: Profile;
+}
+
+export interface WeightEntry {
+  id: string;
+  date: number; // the day it was weighed (local midnight)
+  value: number;
+  unit: 'lb' | 'kg';
+}
+
+// Optional, opt-in details used only for peer comparisons. Private to the
+// account like everything else.
+export interface Profile {
+  compare?: boolean; // opted in to peer comparisons
+  birth?: string; // 'YYYY-MM' so age stays right as time passes
+  sex?: 'female' | 'male';
+  heightCm?: number;
+  weights?: WeightEntry[];
 }

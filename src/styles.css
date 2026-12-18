@@ -174,3 +174,6 @@ svg.chart { width: 100%; height: 160px; display: block; }
 .box-moves span.def { font-size: 20px; display: flex; align-items: center; color: var(--warn); }
 .chev { flex: none; width: 40px; height: 40px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; background: var(--lilac-soft); color: var(--lilac); }
 .btn .chev { width: auto; height: auto; background: none; }
+.lvl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 6px; }
+.lvl span { height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.lvl span.on { background: var(--lilac); border-color: var(--lilac); }
