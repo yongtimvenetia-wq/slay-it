@@ -8,6 +8,7 @@ import {
 } from '../lib/sync';
 import { Stepper } from '../components/ui';
 import type { Settings } from '../lib/types';
+import { useInstall } from '../lib/install';
 
 export function SettingsScreen() {
   const { settings, workouts, exMap } = useData();
@@ -15,6 +16,7 @@ export function SettingsScreen() {
   const sync = useSync();
   const file = useRef<HTMLInputElement>(null);
   const upd = (p: Partial<Settings>) => saveSettings({ ...settings, ...p });
+  const install = useInstall();
 
   return (
     <div className="stack">
@@ -29,6 +31,15 @@ export function SettingsScreen() {
           </div>
           <span className="muted">›</span>
         </div>
+      </div>
+
+      <div className="card stack">
+        <div className="label">App on your phone</div>
+        {install.installed
+          ? <p className="small">Slay It is installed. You're using the app version right now.</p>
+          : install.canPrompt
+            ? <button className="btn primary block" onClick={install.prompt}>Install Slay It on this phone</button>
+            : <p className="small muted">To install: open this page in Chrome, tap ⋮, then Add to Home screen. If Chrome shows "Open in app" instead, Slay It is already installed; look for its icon on your home screen or in your app list.</p>}
       </div>
 
       <div className="card stack">
