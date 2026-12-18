@@ -17,3 +17,6 @@ create policy "Own records only" on public.records
   with check ((select auth.uid()) = user_id);
 
 create index if not exists records_user_updated on public.records (user_id, updated_at);
+
+-- Let signed-in people use the table (row level security above still limits them to their own rows).
+grant select, insert, update, delete on public.records to authenticated;
