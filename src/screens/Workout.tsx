@@ -9,6 +9,7 @@ import {
   type TargetSuggestion,
 } from '../lib/logic';
 import { addRest, skipRest, startRest, useRest } from '../lib/rest';
+import { haptic } from '../lib/haptics';
 import type { CardioBlock, CardioSegment, Effort, Exercise, SetEntry, Side, Unit, Workout, WorkoutEntry } from '../lib/types';
 import { Chips, Sheet, Stepper } from '../components/ui';
 import { AddExerciseSheet } from './AddExercise';
@@ -246,7 +247,7 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
     startRest(restSeconds);
   });
 
-  const onSetDone = () => startRest(restSeconds);
+  const onSetDone = () => { haptic(25); startRest(restSeconds); };
   const pbs = personalBests(ex, workouts);
 
   return (

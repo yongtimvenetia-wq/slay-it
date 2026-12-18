@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DataCtx, NavCtx, useDataSource, useSync, type Route } from './lib/hooks';
 import { initSync, getSyncState } from './lib/sync';
+import { haptic } from './lib/haptics';
 import { HomeScreen } from './screens/Home';
 import { WorkoutScreen } from './screens/Workout';
 import { SummaryScreen } from './screens/Summary';
@@ -81,7 +82,9 @@ function Main() {
     case 'exercise': screen = <ExerciseDetail id={route.id} />; break;
     case 'day': screen = <DayScreen dayKey={route.key} />; break;
   }
-  const tabRoute = TABS.some((t) => t.r === route.name) ? route.name : null;
+  // Sub-pages light up the tab they belong to.
+  const parentTab: Record<string, Route['name']> = { account: 'settings', setup: 'settings', exercise: 'exercises', day: 'history', summary: 'history' };
+  const tabRoute = TABS.some((t) => t.r === route.name) ? route.name : parentTab[route.name] ?? null;
 
   return (
     <DataCtx.Provider value={data}>
@@ -90,7 +93,7 @@ function Main() {
         {route.name !== 'workout' && (
           <nav className="tabs"><div className="tabs-inner">
             {TABS.map((t) => (
-              <button key={t.r} className={`tab ${tabRoute === t.r ? 'on' : ''}`} onClick={() => nav.go({ name: t.r } as Route)}>
+              <button key={t.r} className={`tab ${tabRoute === t.r ? 'on' : ''}`} onClick={() => { haptic(); nav.go({ name: t.r } as Route); }}>
                 <span className="ico">{t.ico}</span>{t.label}
               </button>
             ))}

@@ -77,9 +77,11 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-size: 13px; colo
 /* Tab bar */
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(21,18,27,.92); backdrop-filter: blur(14px); border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); z-index: 20; }
 .tabs-inner { display: flex; width: 100%; max-width: 560px; }
-.tab { flex: 1; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--muted); background: none; border: 0; cursor: pointer; }
-.tab .ico { font-size: 20px; }
-.tab.on { color: var(--lilac); }
+.tab { position: relative; flex: 1; min-height: 68px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); background: none; border: 0; cursor: pointer; opacity: .75; }
+.tab .ico { font-size: 20px; width: 56px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; transition: background .2s, color .2s; }
+.tab.on { color: var(--lilac); opacity: 1; font-weight: 800; }
+.tab.on .ico { background: var(--lilac); color: #1b1424; box-shadow: 0 0 18px rgba(196,167,245,.45); }
+.tab.on::before { content: ''; position: absolute; top: 0; left: 25%; right: 25%; height: 3px; border-radius: 0 0 3px 3px; background: var(--lilac); }
 
 /* Workout */
 .timerbar { position: sticky; top: 0; z-index: 15; margin: -12px -16px 12px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: rgba(21,18,27,.94); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
