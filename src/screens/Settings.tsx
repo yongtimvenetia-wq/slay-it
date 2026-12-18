@@ -9,6 +9,7 @@ import {
 import { Stepper } from '../components/ui';
 import type { Settings } from '../lib/types';
 import { useInstall } from '../lib/install';
+import { MY_EXERCISE_IDS } from '../lib/seed';
 
 export function SettingsScreen() {
   const { settings, workouts, exMap } = useData();
@@ -228,7 +229,7 @@ function friendly(e: unknown) {
 export function SetupScreen({ onDone }: { onDone?: () => void }) {
   const { settings, exercises } = useData();
   const nav = useNav();
-  const mine = exercises.filter((e) => e.favorite && e.startingValue);
+  const mine = exercises.filter((e) => MY_EXERCISE_IDS.includes(e.id));
   const [s, setS] = useState(settings);
   return (
     <div className="stack">
@@ -248,12 +249,12 @@ export function SetupScreen({ onDone }: { onDone?: () => void }) {
       </div>
       <div className="card">
         <div className="label">Your saved exercises</div>
-        <p className="tiny muted" style={{ marginTop: 4 }}>Starting values are estimates. They never count as history or records. Tap one to edit its muscles or name.</p>
+        <p className="tiny muted" style={{ marginTop: 4 }}>Tap one to edit its name or muscles.</p>
         {mine.map((e) => (
           <div key={e.id} className="list-item" onClick={() => nav.go({ name: 'exercise', id: e.id })}>
             <div className="grow">
               <div style={{ fontWeight: 600 }}>{e.pinned ? '📌 ' : ''}{e.name}</div>
-              <div className="small muted">{e.startingValue} · {e.primaryMuscles.join(' and ')}</div>
+              <div className="small muted">{e.primaryMuscles.join(' and ')}{e.unit === 'setting' ? ' · machine setting' : ''}</div>
             </div>
             <span className="muted">›</span>
           </div>

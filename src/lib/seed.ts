@@ -103,3 +103,5 @@ export const MUSCLES = [
   'Glutes', 'Quadriceps', 'Hamstrings', 'Hip abductors', 'Hip adductors', 'Calves',
   'Lats', 'Upper back', 'Lower back', 'Chest', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Core',
 ];
+
+export const MY_EXERCISE_IDS = MINE.map((s) => slug(s.name));

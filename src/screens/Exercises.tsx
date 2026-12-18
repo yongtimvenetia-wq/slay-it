@@ -11,6 +11,12 @@ import type { Exercise, ExerciseType, Side, Unit, LoadMode } from '../lib/types'
 import { fmtDate, setupLine } from './Workout';
 import { scheduleSync } from '../lib/sync';
 
+const LOAD_MODES: { v: LoadMode; label: string; help: string }[] = [
+  { v: 'total', label: 'Total weight', help: 'One number for the whole lift, like a machine stack or a barbell.' },
+  { v: 'perHand', label: 'Weight of one dumbbell', help: 'For two dumbbells, enter the weight of one, like 20 lb for a pair of 20s.' },
+  { v: 'perSide', label: 'Plates on one side', help: 'For a bar or sled loaded on both sides, enter one side, like 45 lb per side.' },
+];
+
 const TYPES: { v: ExerciseType; label: string }[] = [
   { v: 'strength', label: 'Strength' }, { v: 'bodyweight', label: 'Bodyweight' }, { v: 'single', label: 'Single-sided' },
   { v: 'hold', label: 'Timed hold' }, { v: 'cardio', label: 'Cardio' }, { v: 'rounds', label: 'Rounds' },
@@ -62,21 +68,27 @@ export function ExerciseForm({ initial, onSave }: { initial: Partial<Exercise>; 
   return (
     <div className="stack">
       <label className="f">Name<input className="field" value={e.name} onChange={(x) => setE({ ...e, name: x.target.value })} placeholder="e.g. Hack squat" /></label>
-      <div><div className="label">Type</div><div className="mt" style={{ marginTop: 6 }}><Chips value={e.type} options={TYPES} onChange={(v) => setE({ ...e, type: v })} /></div></div>
+      <div><div className="label">Type</div><div className="mt" style={{ marginTop: 6 }}><Chips wrap value={e.type} options={TYPES} onChange={(v) => setE({ ...e, type: v })} /></div></div>
       {(e.type === 'strength' || e.type === 'single' || e.type === 'hold' || e.type === 'bodyweight') && (
-        <div className="row">
-          <label className="f grow">Unit
-            <select className="field" value={e.unit} onChange={(x) => setE({ ...e, unit: x.target.value as Unit })}>
-              <option value="lb">Pounds</option><option value="kg">Kilograms</option><option value="setting">Machine setting</option>
-            </select>
-          </label>
-          {e.type === 'strength' && (
-            <label className="f grow">Weight is
-              <select className="field" value={e.loadMode} onChange={(x) => setE({ ...e, loadMode: x.target.value as LoadMode })}>
-                <option value="total">Total</option><option value="perHand">Per hand</option><option value="perSide">Per side</option>
-              </select>
-            </label>
-          )}
+        <div>
+          <div className="label">{e.type === 'bodyweight' ? 'Unit for added weight or assistance' : 'How do you measure the load?'}</div>
+          <div style={{ marginTop: 6 }}>
+            <Chips value={e.unit} onChange={(u) => setE({ ...e, unit: u, loadMode: u === 'setting' ? 'total' : e.loadMode })}
+              options={[{ v: 'lb', label: 'Pounds' }, { v: 'kg', label: 'Kilograms' }, ...(e.type === 'bodyweight' ? [] : [{ v: 'setting' as Unit, label: 'Machine setting' }])]} />
+          </div>
+          {e.unit === 'setting' && <p className="tiny muted" style={{ marginTop: 6 }}>Log the number on the machine (like 14). It is never converted to pounds.</p>}
+        </div>
+      )}
+      {e.type === 'strength' && e.unit !== 'setting' && (
+        <div>
+          <div className="label">What weight will you enter?</div>
+          <div className="col" style={{ marginTop: 6 }}>
+            {LOAD_MODES.map((m) => (
+              <button key={m.v} type="button" className={`btn sm block ${e.loadMode === m.v ? 'on' : ''}`} style={{ justifyContent: 'flex-start', textAlign: 'left', height: 'auto', padding: '10px 14px' }} onClick={() => setE({ ...e, loadMode: m.v })}>
+                <span><b>{m.label}</b><br /><span className="tiny muted" style={{ fontWeight: 500 }}>{m.help}</span></span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {e.type === 'cardio' && (
@@ -94,8 +106,6 @@ export function ExerciseForm({ initial, onSave }: { initial: Partial<Exercise>; 
         </div>
       )}
       <label className="f">Description (optional)<textarea className="field" value={e.description ?? ''} onChange={(x) => setE({ ...e, description: x.target.value || undefined })} /></label>
-      <label className="f">Starting estimate (optional, never counts as history)<input className="field" value={e.startingValue ?? ''} onChange={(x) => setE({ ...e, startingValue: x.target.value || undefined })} /></label>
-      <label className="f">Goal (optional)<input className="field" placeholder="e.g. 5 pull-ups in a row" value={e.goal ?? ''} onChange={(x) => setE({ ...e, goal: x.target.value || undefined })} /></label>
       <div className="row wrap">
         <button className={`chip ${e.favorite ? 'on' : ''}`} onClick={() => setE({ ...e, favorite: !e.favorite })}>★ Favorite</button>
         <button className={`chip ${e.pinned ? 'on' : ''}`} onClick={() => setE({ ...e, pinned: !e.pinned })}>📌 Pin to progress</button>
@@ -192,8 +202,6 @@ export function ExerciseDetail({ id }: { id: string }) {
         {ex.primaryMuscles.length ? `Primary: ${ex.primaryMuscles.join(', ')}` : ''}{ex.secondaryMuscles.length ? ` · Secondary: ${ex.secondaryMuscles.join(', ')}` : ''}
       </div>
       {ex.setup && setupLine(ex.setup) && <div className="info small">Saved setup: {setupLine(ex.setup)}</div>}
-      {ex.goal && <div className="info target small">Goal: {ex.goal}</div>}
-      {ex.startingValue && !sessions.length && <div className="info small">Starting estimate: {ex.startingValue}. This isn't history; log a session to set your baseline.</div>}
 
       {ex.type === 'single' && <SideProgress ex={ex} />}
 

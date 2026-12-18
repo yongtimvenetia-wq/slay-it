@@ -49,9 +49,9 @@ export function Sheet({ onClose, children, title }: { onClose: () => void; child
   );
 }
 
-export function Chips<T extends string>({ options, value, onChange }: { options: { v: T; label: string }[]; value?: T; onChange: (v: T) => void }) {
+export function Chips<T extends string>({ options, value, onChange, wrap }: { options: { v: T; label: string }[]; value?: T; onChange: (v: T) => void; wrap?: boolean }) {
   return (
-    <div className="chips">
+    <div className={`chips ${wrap ? 'wrap' : ''}`}>
       {options.map((o) => (
         <button key={o.v} type="button" className={`chip ${value === o.v ? 'on' : ''}`} onClick={() => onChange(o.v)}>{o.label}</button>
       ))}

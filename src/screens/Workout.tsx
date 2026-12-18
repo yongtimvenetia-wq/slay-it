@@ -290,7 +290,6 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
             <div className="info">
               <div className="label">Last time</div>
               <p style={{ marginTop: 6 }}>No previous session{machine ? ` on ${machine}` : ''}. Log today to set your baseline.</p>
-              {ex.startingValue && <p className="small muted">Starting estimate: {ex.startingValue}</p>}
               {machine && lastAnyMachine && (
                 <button className="btn xs mt" onClick={() => setOtherMachine(true)}>See history on other machines</button>
               )}
@@ -526,7 +525,7 @@ function SetRow({ ex, set, index, prev, onChange, onRemove, onDone }: {
         {bw ? <div /> : num}
         {(!bw || mode !== 'bodyweight') && (
           <div>
-            <Stepper value={set.weight} step={step} label={bw ? `${mode === 'assisted' ? 'assist' : 'added'} ${unit}` : (unit === 'setting' ? 'setting' : `${unit}${ex.loadMode === 'perSide' ? ' / side' : ex.loadMode === 'perHand' ? ' / hand' : ''}`)} onChange={(x) => onChange((s) => { s.weight = x; })} />
+            <Stepper value={set.weight} step={step} label={bw ? `${mode === 'assisted' ? 'assist' : 'added'} ${unit}` : (unit === 'setting' ? 'setting' : `${unit}${ex.loadMode === 'perSide' ? ' per side' : ex.loadMode === 'perHand' ? ' each' : ''}`)} onChange={(x) => onChange((s) => { s.weight = x; })} />
             {!bw && unitToggle}
           </div>
         )}
