@@ -51,7 +51,7 @@ export function HomeScreen() {
         <div className="week-dots mt">
           {Array.from({ length: settings.daysPerWeek }, (_, i) => <span key={i} className={i < week.days ? 'on' : ''} />)}
         </div>
-        <p className="small muted mt">{week.days >= settings.daysPerWeek ? 'Weekly goal reached. Slayed it! 💜' : 'Train whichever days suit you. No day is ever marked missed.'}</p>
+        <p className="mt" style={{ fontWeight: 700 }}>{hype(week.days, settings.daysPerWeek)}</p>
       </div>
 
       {active ? (
@@ -164,4 +164,18 @@ function SyncChip({ status, user, pending, enabled, onClick }: { status: string;
   else if (status === 'error') { dot = 'bad'; text = 'Sync issue'; }
   else { dot = 'good'; text = 'Synced'; }
   return <button className="chip" onClick={onClick}><span className={`dot ${dot}`} />{text}</button>;
+}
+
+// A fresh line each day, matched to where the week stands.
+const LINES = {
+  start: ['Keep it going, girl. 💜', 'Work it, own it. You got this.', 'New week, same queen energy. 👑', 'Your future self is cheering. Let\'s go!', 'Show up for you today. ✨'],
+  going: ['Keep it going, girl! 🔥', 'Look at you go. Work it, own it.', 'Momentum looks good on you. 💜', 'You got this. One more and you\'re cooking.', 'Strong and getting stronger. 💪'],
+  almost: ['One more day and you slayed the week! 🔥', 'So close. Finish strong, girl. 💜', 'Almost there. Own it!'],
+  done: ['Weekly goal: slayed. 👑', 'You did that! Slayed it. 💜', 'Goal crushed. Anything extra is a bonus. ✨'],
+};
+function hype(days: number, goal: number) {
+  const set = days >= goal ? LINES.done : days === goal - 1 ? LINES.almost : days > 0 ? LINES.going : LINES.start;
+  const d = new Date();
+  const seed = d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate();
+  return set[seed % set.length];
 }
