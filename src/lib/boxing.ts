@@ -114,22 +114,18 @@ const NAMES: Record<string, string> = {
   1: 'Jab', 2: 'Cross', 3: 'Lead hook', 4: 'Rear hook', 5: 'Lead uppercut', 6: 'Rear uppercut',
   SL: 'Slip left', SR: 'Slip right', RL: 'Roll left', RR: 'Roll right', D: 'Duck',
 };
-const SPOKEN_NAMES: Record<string, string> = { 3: '3 hook', 4: '4 hook', 5: '5 uppercut', 6: '6 uppercut' };
 
 export const moveName = (m: Move) => NAMES[String(m)];
 export const moveLabel = (m: Move) => (typeof m === 'number' ? String(m) : NAMES[m]);
 
-/** What the voice says, e.g. "1, 2, 3 hook, slip left". */
-export function speakCombo(c: Move[], sayNames: boolean): string {
-  return c.map((m) => {
-    if (typeof m === 'string') return NAMES[m].toLowerCase();
-    return sayNames && SPOKEN_NAMES[m] ? SPOKEN_NAMES[m] : String(m);
-  }).join(', ');
+/** What the voice says: punches by number, defense in full, e.g. "1, 2, 3, slip left". */
+export function speakCombo(c: Move[]): string {
+  return c.map((m) => (typeof m === 'string' ? NAMES[m].toLowerCase() : String(m))).join(', ');
 }
 
 /** Seconds from one call to the next: time to hear it, throw it, and reset. */
-export function comboGapSec(c: Move[], pace: Pace, focus: Focus, sayNames: boolean): number {
-  const words = speakCombo(c, sayNames).split(/[ ,]+/).filter(Boolean).length;
+export function comboGapSec(c: Move[], pace: Pace, focus: Focus): number {
+  const words = speakCombo(c).split(/[ ,]+/).filter(Boolean).length;
   const hear = 0.35 * words + 0.3;
   const perMove = { easy: 0.75, medium: 0.55, fast: 0.4 }[pace];
   const reset = { easy: 1.8, medium: 1.1, fast: 0.5 }[pace] + (focus === 'power' ? 1 : 0);

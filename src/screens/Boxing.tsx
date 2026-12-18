@@ -9,9 +9,9 @@ import {
 import { beep, bell, canSpeak, hush, keepAwake, say, unlockAudio, wakeLockLost } from '../lib/voice';
 import { fmtClock } from '../lib/logic';
 
-interface Prefs { minutes: number; focus: Focus; pace: Pace; sayNames: boolean }
+interface Prefs { minutes: number; focus: Focus; pace: Pace }
 const PREFS_KEY = 'slayit.boxing';
-const defaults: Prefs = { minutes: 5, focus: 'cardio', pace: 'easy', sayNames: true };
+const defaults: Prefs = { minutes: 5, focus: 'cardio', pace: 'easy' };
 function loadPrefs(): Prefs {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') }; } catch { return defaults; }
 }
@@ -67,10 +67,7 @@ function BoxingSetup({ prefs, setPrefs, onStart }: { prefs: Prefs; setPrefs: (p:
             <button key={p.v} className={`btn grow sm ${prefs.pace === p.v ? 'on' : ''}`} onClick={() => up({ pace: p.v })}>{p.label}</button>
           ))}
         </div>
-        <button className={`chip ${prefs.sayNames ? 'on' : ''}`} onClick={() => up({ sayNames: !prefs.sayNames })}>
-          {prefs.sayNames ? '✓ ' : ''}Say move names too ("3 hook")
-        </button>
-        <button className="btn sm ghost" onClick={() => { unlockAudio(); say(speakCombo([1, 2, 3, 'SL'], prefs.sayNames)); }}>🔊 Test the voice</button>
+        <button className="btn sm ghost" onClick={() => { unlockAudio(); say(speakCombo([1, 2, 3, 'SL'])); }}>🔊 Test the voice</button>
         {!canSpeak() && <p className="small" style={{ color: 'var(--warn)' }}>This browser can't speak. Open the app in Chrome to hear the callouts.</p>}
       </div>
 
@@ -173,8 +170,8 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
           const c = pickCombo(prefs.focus, { warmup, round: seg.round, rounds, last: e.last }, Math.random);
           e.last = c;
           setCombo(c);
-          say(speakCombo(c, prefs.sayNames), { rate: 1.1 });
-          e.nextComboAt = now + comboGapSec(c, prefs.pace, prefs.focus, prefs.sayNames);
+          say(speakCombo(c), { rate: 1.1 });
+          e.nextComboAt = now + comboGapSec(c, prefs.pace, prefs.focus);
         }
       }
     }, 200);
