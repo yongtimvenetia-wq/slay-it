@@ -53,30 +53,61 @@ export async function initSync(onReady: () => void) {
     onReady();
     return;
   }
+  // Show the app straight away using the account last used on this phone, so
+  // the screen never waits on the network or a stuck sign-in.
+  const lastUid = localStorage.getItem('slay-uid');
+  let currentUid: string | undefined = lastUid ?? undefined;
+  let readyCalled = false;
+  const ready = () => { if (!readyCalled) { readyCalled = true; onReady(); } };
+  try {
+    switchDb(lastUid ? userDbName(lastUid) : GUEST_DB);
+    if (lastUid) set({ user: { uid: lastUid, email: localStorage.getItem('slay-email'), name: null }, status: 'idle' });
+    await ensureSeed();
+    await refreshPending();
+  } finally {
+    ready();
+  }
+
   sb = createClient(supabaseConfig.url, supabaseConfig.key, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+    auth: {
+      persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce',
+      // A simple lock: the browser's shared lock can hang an installed app when another tab holds it.
+      lock: async (_name, _timeout, fn) => fn(),
+    },
   });
-  let first = true;
-  let currentUid: string | undefined;
   sb.auth.onAuthStateChange((event, session) => {
     // Supabase advises not awaiting inside this callback.
     setTimeout(async () => {
-      if (event === 'PASSWORD_RECOVERY') set({ recovering: true });
-      const u = session?.user;
-      if (u?.id !== currentUid || first) {
-        currentUid = u?.id;
+      try {
+        if (event === 'PASSWORD_RECOVERY') set({ recovering: true });
+        // INITIAL_SESSION with no session while offline must not sign anyone out.
+        if (!session && event === 'INITIAL_SESSION' && lastUid && !navigator.onLine) return;
+        const u = session?.user;
         if (u) {
-          switchDb(userDbName(u.id));
-          set({ user: { uid: u.id, email: u.email ?? null, name: null }, status: 'idle' });
-        } else {
-          switchDb(GUEST_DB);
-          set({ user: null, status: 'guest' });
+          localStorage.setItem('slay-uid', u.id);
+          if (u.email) localStorage.setItem('slay-email', u.email);
+        } else if (event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') {
+          localStorage.removeItem('slay-uid');
+          localStorage.removeItem('slay-email');
         }
-        await ensureSeed();
-        await refreshPending();
+        if (u?.id !== currentUid) {
+          currentUid = u?.id;
+          if (u) {
+            switchDb(userDbName(u.id));
+            set({ user: { uid: u.id, email: u.email ?? null, name: null }, status: 'idle' });
+          } else {
+            switchDb(GUEST_DB);
+            set({ user: null, status: 'guest' });
+          }
+          await ensureSeed();
+          await refreshPending();
+        } else if (u && state.user?.email !== u.email) {
+          set({ user: { uid: u.id, email: u.email ?? null, name: null } });
+        }
         if (u) syncNow();
+      } catch (e) {
+        console.error(e);
       }
-      if (first) { first = false; onReady(); }
     }, 0);
   });
   window.addEventListener('online', () => syncNow());
