@@ -7,6 +7,7 @@ import { WorkoutScreen } from './screens/Workout';
 import { SummaryScreen } from './screens/Summary';
 import { HistoryScreen, DayScreen } from './screens/History';
 import { ExercisesScreen, ExerciseDetail } from './screens/Exercises';
+import { BoxingScreen } from './screens/Boxing';
 import { SettingsScreen, AccountScreen, SetupScreen } from './screens/Settings';
 
 const TABS: { r: Route['name']; label: string; ico: string }[] = [
@@ -77,6 +78,7 @@ function Main() {
     case 'settings': screen = <SettingsScreen />; break;
     case 'account': screen = <AccountScreen />; break;
     case 'setup': screen = <SetupScreen />; break;
+    case 'boxing': screen = <BoxingScreen />; break;
     case 'workout': screen = <WorkoutScreen id={route.id} />; break;
     case 'summary': screen = <SummaryScreen id={route.id} />; break;
     case 'exercise': screen = <ExerciseDetail id={route.id} />; break;
@@ -90,7 +92,7 @@ function Main() {
     <DataCtx.Provider value={data}>
       <NavCtx.Provider value={nav}>
         <div className="app">{screen}</div>
-        {route.name !== 'workout' && (
+        {route.name !== 'workout' && route.name !== 'boxing' && (
           <nav className="tabs"><div className="tabs-inner">
             {TABS.map((t) => (
               <button key={t.r} className={`tab ${tabRoute === t.r ? 'on' : ''}`} onClick={() => { haptic(); nav.go({ name: t.r } as Route); }}>

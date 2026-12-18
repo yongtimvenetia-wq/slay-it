@@ -156,6 +156,22 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-size: 13px; colo
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600; z-index: 60; font-size: 14px; max-width: 90vw; }
 svg.chart { width: 100%; height: 160px; display: block; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; }
+
+/* Guided boxing */
+.box-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.box-opt { flex-direction: column; gap: 0; min-height: 64px; }
+.box-focus { flex-direction: column; align-items: flex-start; gap: 0; padding: 10px 16px; min-height: 64px; text-align: left; }
+.box-stage { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 28px 16px; min-height: 340px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; transition: background .3s, border-color .3s; }
+.box-stage.work { background: linear-gradient(180deg, rgba(196,167,245,.22), var(--surface)); border-color: var(--lilac); }
+.box-stage.rest { background: rgba(123,224,176,.08); border-color: rgba(123,224,176,.4); }
+.box-stage.paused { opacity: .6; }
+.box-phase { font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--lilac); }
+.box-stage.rest .box-phase { color: var(--good); }
+.box-clock { font-size: 84px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.03em; }
+.box-combo { min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.box-moves { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-size: 34px; font-weight: 800; }
+.box-moves span { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; min-width: 56px; }
+.box-moves span.def { font-size: 20px; display: flex; align-items: center; color: var(--warn); }
 .chev { flex: none; width: 40px; height: 40px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; background: var(--lilac-soft); color: var(--lilac); }
 .btn .chev { width: auto; height: auto; background: none; }
 .lvl { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 6px; }

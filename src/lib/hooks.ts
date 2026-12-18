@@ -65,6 +65,7 @@ export type Route =
   | { name: 'exercise'; id: string }
   | { name: 'day'; key: string }
   | { name: 'setup' }
+  | { name: 'boxing' }
   | { name: 'account' };
 
 export interface Nav {
