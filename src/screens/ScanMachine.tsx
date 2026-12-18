@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useData } from '../lib/hooks';
 import { Chips } from '../components/ui';
 import type { Exercise } from '../lib/types';
@@ -7,43 +7,49 @@ import { uid } from '../lib/db';
 import { readText, type OcrStage } from '../lib/ocr';
 import { exerciseFromTemplate, suggestFromText, type Resolved, type Suggestion } from '../lib/scanMatch';
 
-type Phase = { k: 'intro' } | { k: 'working'; stage: OcrStage; progress?: number } | { k: 'done'; text: string; results: Suggestion[] } | { k: 'error' };
+type Phase = { k: 'working'; stage: OcrStage; progress?: number } | { k: 'done'; text: string; results: Suggestion[] } | { k: 'error' };
 
 /**
- * Scan machine: photograph the machine's name plate (or pick a photo) and get
- * exercise suggestions. Reading happens on the phone; the photo is never
- * uploaded or saved, and is dropped when you leave this screen.
+ * Scan machine: reads the photo of a machine's name plate and suggests the
+ * exercise. Reading happens on the phone; the photo is never uploaded or
+ * saved, and is dropped when you leave this screen.
  */
-export function ScanMachine({ onPick, onSearch, onCreate }: {
+export function ScanMachine({ file, onRetake, onPick, onSearch, onCreate }: {
+  file: File;
+  onRetake: () => void;
   onPick: (e: Exercise) => void;
   onSearch: () => void;
   onCreate: () => void;
 }) {
   const { exercises, settings } = useData();
-  const [phase, setPhase] = useState<Phase>({ k: 'intro' });
+  const [phase, setPhase] = useState<Phase>({ k: 'working', stage: 'preparing' });
   const [photo, setPhoto] = useState<string | null>(null);
   const [mainKey, setMainKey] = useState<string | null>(null);
   const [option, setOption] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const camRef = useRef<HTMLInputElement>(null);
-  const pickRef = useRef<HTMLInputElement>(null);
 
   // Discard the photo when it is replaced or the screen closes.
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
 
-  const run = async (file: File | undefined) => {
-    if (!file) return;
+  useEffect(() => {
+    let live = true;
+    run(file, () => live);
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file]);
+
+  const run = async (file: File, live: () => boolean) => {
     setPhoto(URL.createObjectURL(file));
     setMainKey(null);
     setOption(null);
     setPhase({ k: 'working', stage: 'preparing' });
     try {
-      const text = await readText(file, (stage, progress) => setPhase({ k: 'working', stage, progress }));
+      const text = await readText(file, (stage, progress) => live() && setPhase({ k: 'working', stage, progress }));
       const results = suggestFromText(text, exercises.filter((e) => !e.deleted));
-      setPhase({ k: 'done', text, results });
+      if (live()) setPhase({ k: 'done', text, results });
     } catch (err) {
       console.error('Scan failed', err);
-      setPhase({ k: 'error' });
+      if (live()) setPhase({ k: 'error' });
     }
   };
 
@@ -58,17 +64,8 @@ export function ScanMachine({ onPick, onSearch, onCreate }: {
     }
   };
 
-  const inputs = (
-    <>
-      <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { run(e.target.files?.[0]); e.target.value = ''; }} />
-      <input ref={pickRef} type="file" accept="image/*" hidden onChange={(e) => { run(e.target.files?.[0]); e.target.value = ''; }} />
-    </>
-  );
-  const photoButtons = (again = false) => (
-    <div className="row mt">
-      <button className="btn primary grow" onClick={() => camRef.current?.click()}>📷 {again ? 'Scan again' : 'Take photo'}</button>
-      <button className="btn grow" onClick={() => pickRef.current?.click()}>🖼 Choose photo</button>
-    </div>
+  const retake = (
+    <button className="btn primary block mt" onClick={onRetake}>📷 Scan again</button>
   );
   const fallback = (
     <div className="row mt">
@@ -77,25 +74,11 @@ export function ScanMachine({ onPick, onSearch, onCreate }: {
     </div>
   );
 
-  if (phase.k === 'intro') {
-    return (
-      <div>
-        {inputs}
-        <p className="small">Take a close photo of the machine's <b>name plate or label</b> (for example “Leg Press” or “Seated Row”). Slay It reads the words and suggests the exercise.</p>
-        <div className="banner mt">🔒 The photo is read on your phone and never uploaded or saved. It's discarded when you leave this screen. Your camera is only used when you tap Take photo.</div>
-        {photoButtons()}
-        <p className="small muted mt">The first scan downloads the text reader (about 7 MB), then it works offline.</p>
-        {fallback}
-      </div>
-    );
-  }
-
   const thumb = photo && <img src={photo} alt="Your photo" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 12, flex: 'none' }} />;
 
   if (phase.k === 'working') {
     return (
       <div>
-        {inputs}
         <div className="row">
           {thumb}
           <div className="grow">
@@ -111,9 +94,8 @@ export function ScanMachine({ onPick, onSearch, onCreate }: {
   if (phase.k === 'error') {
     return (
       <div>
-        {inputs}
         <div className="banner warn">The scan didn't work this time. Check your connection for the first scan, or search for the exercise instead.</div>
-        {photoButtons(true)}
+        {retake}
         {fallback}
       </div>
     );
@@ -127,7 +109,6 @@ export function ScanMachine({ onPick, onSearch, onCreate }: {
 
   return (
     <div>
-      {inputs}
       <div className="row">
         {thumb}
         <div className="grow small">
@@ -139,7 +120,7 @@ export function ScanMachine({ onPick, onSearch, onCreate }: {
       {!main ? (
         <>
           <div className="banner warn mt">No machine name found. Try again closer to the name plate, in good light, holding steady. Or search below.</div>
-          {photoButtons(true)}
+          {retake}
           {fallback}
         </>
       ) : (
@@ -172,7 +153,7 @@ export function ScanMachine({ onPick, onSearch, onCreate }: {
               </div>
             </div>
           )}
-          {photoButtons(true)}
+          {retake}
           {fallback}
         </>
       )}

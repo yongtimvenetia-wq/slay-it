@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useData } from '../lib/hooks';
 import { Chips, SearchInput, Sheet } from '../components/ui';
 import type { Exercise } from '../lib/types';
@@ -13,7 +13,11 @@ export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onP
   const [tab, setTab] = useState<'top' | 'recent' | 'muscle' | 'all'>('top');
   const [muscle, setMuscle] = useState<string>('Glutes');
   const [creating, setCreating] = useState(false);
-  const [scanning, setScanning] = useState(false);
+  // Scan machine opens the camera straight away; the photo goes to the scan screen.
+  const [scanFile, setScanFile] = useState<File | null>(null);
+  const camRef = useRef<HTMLInputElement>(null);
+  const takePhoto = () => camRef.current?.click();
+  const camera = <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setScanFile(f); e.target.value = ''; }} />;
 
   const recentIds = useMemo(() => {
     const ids: string[] = [];
@@ -48,10 +52,11 @@ export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onP
     );
   }
 
-  if (scanning) {
+  if (scanFile) {
     return (
-      <Sheet title="Scan machine" onClose={() => setScanning(false)}>
-        <ScanMachine onPick={onPick} onSearch={() => setScanning(false)} onCreate={() => { setScanning(false); setCreating(true); }} />
+      <Sheet title="Scan machine" onClose={() => setScanFile(null)}>
+        {camera}
+        <ScanMachine file={scanFile} onRetake={takePhoto} onPick={onPick} onSearch={() => setScanFile(null)} onCreate={() => { setScanFile(null); setCreating(true); }} />
       </Sheet>
     );
   }
@@ -62,8 +67,9 @@ export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onP
         <SearchInput value={q} onChange={setQ} placeholder="Search by name, muscle or machine" />
         {!q && (
           <>
+            {camera}
             <div className="row">
-              <button className="btn sm grow" onClick={() => setScanning(true)}>📷 Scan machine</button>
+              <button className="btn sm grow" onClick={takePhoto}>📷 Scan machine</button>
               <button className="btn sm grow" onClick={() => setCreating(true)}>+ Custom exercise</button>
             </div>
             <Chips value={tab} onChange={setTab} options={[{ v: 'top', label: '★ Favorites' }, { v: 'recent', label: 'Recent' }, { v: 'muscle', label: 'Muscle' }, { v: 'all', label: 'All' }]} />
