@@ -1,4 +1,6 @@
-// Supabase project settings: Project URL and the publishable (anon) key.
+// Supabase project settings: Project URL and the publishable key.
 // These are not secret: row level security makes each account's data private.
-// While this is null, the app works fully as a guest on this phone.
-export const supabaseConfig: { url: string; key: string } | null = null;
+export const supabaseConfig: { url: string; key: string } | null = {
+  url: 'https://vcbntwmndvycwkaqhofe.supabase.co',
+  key: 'sb_publishable_yb9KDKeMBMhxd9jjdwuVGg_hDVRfcga',
+};
