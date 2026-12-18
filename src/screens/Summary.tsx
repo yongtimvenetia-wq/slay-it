@@ -47,8 +47,8 @@ export function SummaryScreen({ id }: { id: string }) {
         </div>
         {pausedMin > 0 && <p className="small muted">Excludes {pausedMin} min paused. Rests between sets count.</p>}
         <div className="col mt">
-          <label className="f grow">Started<input className="field" type="datetime-local" value={toLocalInput(w.startedAt)} onChange={(e) => { const t = new Date(e.target.value).getTime(); if (!isNaN(t)) update((x) => { x.startedAt = t; }); }} /></label>
-          {w.endedAt && <label className="f grow">Ended<input className="field" type="datetime-local" value={toLocalInput(w.endedAt)} onChange={(e) => { const t = new Date(e.target.value).getTime(); if (!isNaN(t)) update((x) => { x.endedAt = t; }); }} /></label>}
+          <label className="f grow">Started<input className="field" autoComplete="off" type="datetime-local" value={toLocalInput(w.startedAt)} onChange={(e) => { const t = new Date(e.target.value).getTime(); if (!isNaN(t)) update((x) => { x.startedAt = t; }); }} /></label>
+          {w.endedAt && <label className="f grow">Ended<input className="field" autoComplete="off" type="datetime-local" value={toLocalInput(w.endedAt)} onChange={(e) => { const t = new Date(e.target.value).getTime(); if (!isNaN(t)) update((x) => { x.endedAt = t; }); }} /></label>}
         </div>
       </div>
 

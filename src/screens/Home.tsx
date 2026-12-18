@@ -116,7 +116,7 @@ export function HomeScreen() {
       )}
       {sheet === 'backdate' && (
         <Sheet title="Log a past workout" onClose={() => setSheet(null)}>
-          <label className="f">When did it start?<input className="field" type="datetime-local" value={backdate} onChange={(e) => setBackdate(e.target.value)} /></label>
+          <label className="f">When did it start?<input className="field" autoComplete="off" type="datetime-local" value={backdate} onChange={(e) => setBackdate(e.target.value)} /></label>
           <button className="btn primary block mt" onClick={() => go({ at: new Date(backdate).getTime() })}>Start logging</button>
           <p className="tiny muted mt">You can fix the end time on the summary when you finish.</p>
         </Sheet>
@@ -134,7 +134,7 @@ function RoutineEditor({ r, onClose }: { r: Routine; onClose: () => void }) {
   return (
     <Sheet title="Edit routine" onClose={onClose}>
       <div className="stack">
-        <input className="field" value={x.name} onChange={(e) => setX({ ...x, name: e.target.value })} />
+        <input className="field" autoComplete="off" value={x.name} onChange={(e) => setX({ ...x, name: e.target.value })} />
         <button className={`chip ${x.favorite ? 'on' : ''}`} onClick={() => setX({ ...x, favorite: !x.favorite })}>★ Favorite</button>
         <div>
           {x.exerciseIds.map((id, i) => (

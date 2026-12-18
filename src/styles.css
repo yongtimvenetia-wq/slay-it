@@ -116,8 +116,16 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-size: 13px; colo
 
 /* Sheet */
 .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; background: var(--surface); border-radius: 24px 24px 0 0; border: 1px solid var(--line); padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); }
-.sheet .grab { width: 40px; height: 5px; border-radius: 5px; background: var(--line); margin: 0 auto 12px; }
+.sheet { width: 100%; max-width: 560px; max-height: 92dvh; display: flex; flex-direction: column; background: var(--surface); border-radius: 24px 24px 0 0; border: 1px solid var(--line); }
+.sheet.full { height: calc(100dvh - 16px); max-height: none; }
+.sheet-head { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid transparent; }
+.sheet-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px calc(24px + env(safe-area-inset-bottom)); }
+.search { position: relative; }
+.search .field { padding-left: 40px; padding-right: 40px; -webkit-appearance: none; appearance: none; }
+.search .field::-webkit-search-cancel-button { display: none; }
+.search-ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 18px; pointer-events: none; }
+.search-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 18px; border: 0; background: var(--surface-2); color: var(--muted); cursor: pointer; }
+.sheet .grab { width: 40px; height: 5px; border-radius: 5px; background: var(--line); margin: 0 auto; }
 .list-item { display: flex; align-items: center; gap: 10px; padding: 12px 4px; border-bottom: 1px solid var(--line); cursor: pointer; min-height: 56px; }
 .list-item:last-child { border-bottom: 0; }
 

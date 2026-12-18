@@ -3,7 +3,7 @@ import { useData, useNav } from '../lib/hooks';
 import { saveExercise } from '../lib/actions';
 import { uid, softDelete } from '../lib/db';
 import { MUSCLES } from '../lib/seed';
-import { Chips, Sheet, TrendChart } from '../components/ui';
+import { Chips, SearchInput, Sheet, TrendChart } from '../components/ui';
 import {
   cardioSummary, compareSide, describeEntry, findLastSession, fmtWeight, personalBests, sideDone, workingSets,
 } from '../lib/logic';
@@ -35,7 +35,7 @@ export function ExercisesScreen() {
   return (
     <div className="stack">
       <div className="row between"><h1>Exercises</h1><button className="btn sm primary" onClick={() => setCreating(true)}>+ New</button></div>
-      <input className="field" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+      <SearchInput value={q} onChange={setQ} placeholder="Search exercises" />
       {groups.map((g) => g.items.length > 0 && (
         <div key={g.title} className="card">
           <div className="label">{g.title}</div>
@@ -67,7 +67,7 @@ export function ExerciseForm({ initial, onSave }: { initial: Partial<Exercise>; 
   const [muscles, setMuscles] = useState(false);
   return (
     <div className="stack">
-      <label className="f">Name<input className="field" value={e.name} onChange={(x) => setE({ ...e, name: x.target.value })} placeholder="e.g. Hack squat" /></label>
+      <label className="f">Name<input className="field" autoComplete="off" name="slay-exercise-name" data-form-type="other" value={e.name} onChange={(x) => setE({ ...e, name: x.target.value })} placeholder="e.g. Hack squat" /></label>
       <div><div className="label">Type</div><div className="mt" style={{ marginTop: 6 }}><Chips wrap value={e.type} options={TYPES} onChange={(v) => setE({ ...e, type: v })} /></div></div>
       {(e.type === 'strength' || e.type === 'single' || e.type === 'hold' || e.type === 'bodyweight') && (
         <div>
