@@ -11,7 +11,7 @@ import {
 import { addRest, skipRest, startRest, useRest } from '../lib/rest';
 import { haptic } from '../lib/haptics';
 import type { CardioBlock, CardioSegment, Effort, Exercise, SetEntry, Side, Unit, Workout, WorkoutEntry } from '../lib/types';
-import { Chips, Sheet, Stepper } from '../components/ui';
+import { Chips, Sheet, Stepper, Chevron } from '../components/ui';
 import { AddExerciseSheet } from './AddExercise';
 import { MuscleEditor } from './Exercises';
 
@@ -63,7 +63,7 @@ export function WorkoutScreen({ id }: { id: string }) {
       <div className="timerbar">
         <div className="row between">
           <div className="row">
-          <button className="btn xs ghost" aria-label="Home" onClick={() => nav.go({ name: 'home' })}>‹</button>
+          <button className="btn sm" aria-label="Home" style={{ padding: '0 10px' }} onClick={() => nav.go({ name: 'home' })}><Chevron dir="left" circle={false} /></button>
           <div>
             <div className="label">{editingPast ? 'Editing past workout' : paused ? 'Paused' : 'Workout'}</div>
             <div className="clock">{editingPast ? new Date(w.startedAt).toLocaleDateString() : fmtClock(elapsed)}</div>
@@ -164,7 +164,6 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
   workouts: Workout[]; restSeconds: number; defaultUnit: 'lb' | 'kg';
 }) {
   const nav = useNav();
-  const [showSetup, setShowSetup] = useState(false);
   const [editMuscles, setEditMuscles] = useState(false);
   const [otherMachine, setOtherMachine] = useState(false);
   const machine = entry.setup?.machine ?? '';
@@ -261,7 +260,7 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
             {entry.supersetGroup ? ' · superset' : ''}
           </div>
         </div>
-        <span className="muted">{open ? '▴' : '▾'}</span>
+        <Chevron dir={open ? 'up' : 'down'} />
       </div>
       {open && (
         <div className="ex-body stack">
@@ -339,7 +338,6 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
 
           {/* More */}
           <div className="row wrap">
-            <button className="btn xs" onClick={() => setShowSetup(true)}>Machine setup</button>
             <button className="btn xs" onClick={() => setEditMuscles(true)}>Muscles</button>
             <button className="btn xs" onClick={() => nav.go({ name: 'exercise', id: ex.id })}>History</button>
             {idx > 0 && <button className="btn xs" onClick={() => mutate((x) => {
@@ -360,11 +358,6 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
           )}
         </div>
       )}
-      {showSetup && <SetupSheet entry={entry} ex={ex} onClose={() => setShowSetup(false)} onSave={async (setup, remember) => {
-        await upd((e) => { e.setup = setup; });
-        if (remember) await saveExercise({ ...ex, setup });
-        setShowSetup(false);
-      }} />}
       {editMuscles && (
         <Sheet title="Muscles" onClose={() => setEditMuscles(false)}>
           <MuscleEditor
@@ -390,26 +383,6 @@ export const effortWord = (e: Effort, cap = false) => {
 };
 export const fmtDate = (ts: number) => new Date(ts).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 export const setupLine = (s: Exercise['setup']) => s ? [s.gym, s.machine, s.variation, s.seat && `seat ${s.seat}`, s.pin && `pin ${s.pin}`, s.handle].filter(Boolean).join(' · ') : '';
-
-function SetupSheet({ entry, ex, onClose, onSave }: { entry: WorkoutEntry; ex: Exercise; onClose: () => void; onSave: (s: NonNullable<Exercise['setup']>, remember: boolean) => void }) {
-  const [s, setS] = useState({ ...(entry.setup ?? ex.setup ?? {}) });
-  const f = (k: keyof typeof s, label: string, ph: string) => (
-    <label className="f">{label}<input className="field" autoComplete="off" value={s[k] ?? ''} placeholder={ph} onChange={(e) => setS({ ...s, [k]: e.target.value || undefined })} /></label>
-  );
-  return (
-    <Sheet title="Machine setup" onClose={onClose}>
-      <div className="stack">
-        {f('gym', 'Gym', 'e.g. Downtown gym')}
-        {f('machine', 'Machine nickname', 'e.g. Blue leg press')}
-        {f('variation', 'Variation', 'e.g. Rope, one leg')}
-        <div className="row">{f('seat', 'Seat position', 'e.g. 4')}{f('pin', 'Pin setting', 'e.g. 7')}</div>
-        {f('handle', 'Handle', 'e.g. Rope')}
-        <p className="tiny muted">History is compared only on the same machine. Settings are never converted to pounds.</p>
-        <button className="btn primary block" onClick={() => onSave(s, true)}>Save and remember</button>
-      </div>
-    </Sheet>
-  );
-}
 
 // ------------------------------------------------------------------
 

@@ -4,7 +4,7 @@ import { db, softDelete, uid } from '../lib/db';
 import { useData, useDbKey, useNav } from '../lib/hooks';
 import { saveExercise, saveRoutine, saveWorkout, startWorkout } from '../lib/actions';
 import { describeEntry, fmtDuration, muscleBreakdown, recordsIn, workoutDurationMs, cardioSummary } from '../lib/logic';
-import { MuscleChart, Sheet } from '../components/ui';
+import { MuscleChart, Sheet, Chevron } from '../components/ui';
 import { MuscleEditor } from './Exercises';
 import { fmtDate, toLocalInput } from './Workout';
 import { scheduleSync } from '../lib/sync';
@@ -30,7 +30,7 @@ export function SummaryScreen({ id }: { id: string }) {
   return (
     <div className="stack">
       <div className="row between">
-        <button className="btn sm ghost" onClick={() => nav.go({ name: 'home' })}>‹ Home</button>
+        <button className="btn sm ghost" onClick={() => nav.go({ name: 'home' })}><Chevron dir="left" circle={false} /> Home</button>
         <button className="btn sm" onClick={() => nav.go({ name: 'workout', id: w.id })}>Edit sets</button>
       </div>
       <div>

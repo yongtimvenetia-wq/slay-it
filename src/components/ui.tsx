@@ -153,3 +153,14 @@ export function TrendChart({ points, unit }: { points: { x: number; y: number; l
 export function confirmAction(msg: string) {
   return window.confirm(msg);
 }
+
+/** A large, easy-to-see arrow. `circle` puts it in a tappable round badge. */
+export function Chevron({ dir, circle = true }: { dir: 'left' | 'right' | 'up' | 'down'; circle?: boolean }) {
+  const rot = { right: 0, down: 90, left: 180, up: 270 }[dir];
+  const svg = (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden style={{ transform: `rotate(${rot}deg)`, display: 'block' }}>
+      <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+  return circle ? <span className="chev">{svg}</span> : svg;
+}
