@@ -1,0 +1,86 @@
+import { useMemo, useState } from 'react';
+import { useData } from '../lib/hooks';
+import { Chips, Sheet } from '../components/ui';
+import type { Exercise } from '../lib/types';
+import { MUSCLES } from '../lib/seed';
+import { ExerciseForm } from './Exercises';
+import { saveExercise } from '../lib/actions';
+
+export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onPick: (e: Exercise) => void }) {
+  const { exercises, workouts } = useData();
+  const [q, setQ] = useState('');
+  const [tab, setTab] = useState<'top' | 'recent' | 'muscle' | 'all'>('top');
+  const [muscle, setMuscle] = useState<string>('Glutes');
+  const [creating, setCreating] = useState(false);
+  const [scanInfo, setScanInfo] = useState(false);
+
+  const recentIds = useMemo(() => {
+    const ids: string[] = [];
+    for (const w of [...workouts].sort((a, b) => b.startedAt - a.startedAt)) {
+      for (const e of w.entries) if (!ids.includes(e.exerciseId)) ids.push(e.exerciseId);
+      if (ids.length > 15) break;
+    }
+    return ids;
+  }, [workouts]);
+
+  const visible = exercises.filter((e) => !e.deleted);
+  let list: Exercise[];
+  if (q.trim()) {
+    const t = q.toLowerCase();
+    list = visible.filter((e) => e.name.toLowerCase().includes(t) || e.primaryMuscles.some((m) => m.toLowerCase().includes(t)) || e.setup?.machine?.toLowerCase().includes(t));
+  } else if (tab === 'recent') {
+    list = recentIds.map((id) => visible.find((e) => e.id === id)).filter(Boolean) as Exercise[];
+  } else if (tab === 'muscle') {
+    list = visible.filter((e) => e.primaryMuscles.includes(muscle) || e.secondaryMuscles.includes(muscle));
+  } else if (tab === 'top') {
+    const favs = visible.filter((e) => e.favorite);
+    const rec = recentIds.map((id) => visible.find((e) => e.id === id)).filter((e) => e && !e.favorite) as Exercise[];
+    list = [...favs, ...rec.slice(0, 6)];
+  } else list = visible;
+  list = [...list.filter((e) => !e.avoid), ...list.filter((e) => e.avoid)];
+
+  if (creating) {
+    return (
+      <Sheet title="New exercise" onClose={() => setCreating(false)}>
+        <ExerciseForm initial={{ name: q }} onSave={async (e) => { const s = await saveExercise(e); onPick(s); }} />
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet title="Add exercise" onClose={onClose}>
+      <input className="field" autoFocus placeholder="Search by name, muscle or machine" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="row mt">
+        <button className="btn sm grow" onClick={() => setScanInfo(true)}>📷 Scan machine</button>
+        <button className="btn sm grow" onClick={() => setCreating(true)}>+ Custom exercise</button>
+      </div>
+      {scanInfo && (
+        <div className="banner mt">Machine scanning is coming in phase two. For now, search or browse below. It will ask before using your camera or sending any photo.</div>
+      )}
+      {!q && (
+        <div className="mt">
+          <Chips value={tab} onChange={setTab} options={[{ v: 'top', label: '★ Favorites' }, { v: 'recent', label: 'Recent' }, { v: 'muscle', label: 'Muscle' }, { v: 'all', label: 'All' }]} />
+          {tab === 'muscle' && <div className="mt"><Chips value={muscle} onChange={setMuscle} options={[...MUSCLES, 'Cardio'].map((m) => ({ v: m, label: m }))} /></div>}
+        </div>
+      )}
+      <div className="mt">
+        {tab === 'muscle' && muscle === 'Cardio' && !q
+          ? visible.filter((e) => e.type === 'cardio' || e.type === 'rounds').map((e) => <Item key={e.id} e={e} onPick={onPick} />)
+          : list.map((e) => <Item key={e.id} e={e} onPick={onPick} />)}
+        {!list.length && <p className="muted small mt">Nothing here yet. {q && <a onClick={() => setCreating(true)} style={{ cursor: 'pointer' }}>Create “{q}”</a>}</p>}
+      </div>
+    </Sheet>
+  );
+}
+
+function Item({ e, onPick }: { e: Exercise; onPick: (e: Exercise) => void }) {
+  return (
+    <div className="list-item" onClick={() => onPick(e)}>
+      <div className="grow">
+        <div style={{ fontWeight: 600 }}>{e.favorite ? '★ ' : ''}{e.name}{e.avoid ? <span className="small" style={{ color: 'var(--warn)' }}> · avoid</span> : null}</div>
+        <div className="small muted">{e.type === 'cardio' ? 'Cardio' : e.type === 'rounds' ? 'Rounds' : e.primaryMuscles.join(', ') || 'No muscles set'}{e.setup?.machine ? ` · ${e.setup.machine}` : ''}</div>
+      </div>
+      <span className="muted">+</span>
+    </div>
+  );
+}

@@ -1,0 +1,39 @@
+# Slay It
+
+A one-handed personal workout log that runs in your phone's browser and installs like an app.
+
+## Install on an Android phone
+
+1. Open the app link in **Chrome**.
+2. Tap the **⋮** menu, then **Add to Home screen** (or **Install app**).
+3. Open Slay It from its new home screen icon. It works offline at the gym.
+
+## What's in version 1
+
+- Start, resume, repeat a routine, copy a past session or backdate a workout
+- "Last time", optional targets (accept, edit, repeat or skip) and personal bests for every exercise
+- Strength, bodyweight (added load or assistance), single-sided (left and right separately), timed holds, cardio with intervals, and rounds
+- Machine settings kept separate from pounds, with gym, machine, seat, pin and handle remembered
+- Rest timer with vibration, skip and add time; pause and resume; "Still training?" prompt that never discards a session
+- Finish summary with times, duration, records, cardio minutes and the "Share of strength sets" muscle chart
+- Calendar with training days and weekly minutes; exercise history with trend chart
+- Left-side priority view for pinned single-leg exercises
+- Guest mode, sign-in with Google or email, automatic sync, backup file, restore and CSV export
+
+Phase two: scan a machine with the camera, and opt-in peer benchmarks.
+
+## Turning on sign-in and sync (one time)
+
+Sign-in uses Firebase, which is free at this size. Paste the web app config into `src/firebase-config.ts`
+and paste `firestore.rules` into Firestore's Rules tab. Until then the app works fully as a guest.
+
+## For developers
+
+```
+npm install
+npm run dev     # local dev server
+npm test        # logic tests, including the spec's example checks
+npm run build
+```
+
+Every push to `main` builds and deploys to GitHub Pages.

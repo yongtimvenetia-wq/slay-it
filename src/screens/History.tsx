@@ -1,0 +1,110 @@
+import { useState } from 'react';
+import { useData, useNav } from '../lib/hooks';
+import { dayKey, fmtDuration, muscleBreakdown, startOfWeek, workoutDurationMs } from '../lib/logic';
+
+export function HistoryScreen() {
+  const { workouts } = useData();
+  const nav = useNav();
+  const [month, setMonth] = useState(() => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime(); });
+  const finished = workouts.filter((w) => w.status === 'finished');
+  const byDay: Record<string, typeof finished> = {};
+  for (const w of finished) (byDay[dayKey(w.startedAt)] ??= []).push(w);
+
+  const m = new Date(month);
+  const gridStart = startOfWeek(month);
+  const weeks: number[][] = [];
+  let d = gridStart;
+  while (true) {
+    const wk: number[] = [];
+    for (let i = 0; i < 7; i++) { wk.push(d); const n = new Date(d); n.setDate(n.getDate() + 1); d = n.getTime(); }
+    weeks.push(wk);
+    if (new Date(d).getMonth() !== m.getMonth() || weeks.length >= 6) break;
+  }
+  const weekMinutes = (start: number) => {
+    const end = new Date(start); end.setDate(end.getDate() + 7);
+    return Math.round(finished.filter((w) => w.startedAt >= start && w.startedAt < end.getTime()).reduce((a, w) => a + workoutDurationMs(w), 0) / 60000);
+  };
+  const shift = (n: number) => { const x = new Date(month); x.setMonth(x.getMonth() + n); setMonth(x.getTime()); };
+  const today = dayKey(Date.now());
+
+  return (
+    <div className="stack">
+      <h1>History</h1>
+      <div className="card">
+        <div className="row between mb">
+          <button className="btn xs" onClick={() => shift(-1)}>‹</button>
+          <h3>{m.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h3>
+          <button className="btn xs" onClick={() => shift(1)}>›</button>
+        </div>
+        <div className="cal">
+          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x, i) => <div key={i} className="h">{x}</div>)}
+          <div className="h">Min</div>
+          {weeks.map((wk) => (
+            <Week key={wk[0]} days={wk} month={m.getMonth()} byDay={byDay} today={today} minutes={weekMinutes(wk[0])} onDay={(k) => nav.go({ name: 'day', key: k })} />
+          ))}
+        </div>
+      </div>
+      <div className="card">
+        <div className="label">Recent workouts</div>
+        {[...finished].sort((a, b) => b.startedAt - a.startedAt).slice(0, 20).map((w) => <WorkoutRow key={w.id} id={w.id} />)}
+        {!finished.length && <p className="muted small mt">Your finished workouts will show up here.</p>}
+      </div>
+    </div>
+  );
+}
+
+function Week({ days, month, byDay, today, minutes, onDay }: { days: number[]; month: number; byDay: Record<string, unknown[]>; today: string; minutes: number; onDay: (k: string) => void }) {
+  return (
+    <>
+      {days.map((ts) => {
+        const k = dayKey(ts);
+        const dt = new Date(ts);
+        return (
+          <button key={k} className={`d ${dt.getMonth() !== month ? 'out' : ''} ${byDay[k] ? 'trained' : ''} ${k === today ? 'today' : ''}`} onClick={() => onDay(k)}>
+            {dt.getDate()}
+          </button>
+        );
+      })}
+      <div className="wk">{minutes ? `${minutes}` : ''}</div>
+    </>
+  );
+}
+
+export function WorkoutRow({ id }: { id: string }) {
+  const { workouts, exMap } = useData();
+  const nav = useNav();
+  const w = workouts.find((x) => x.id === id);
+  if (!w) return null;
+  const b = muscleBreakdown(w.entries, exMap);
+  const names = w.entries.map((e) => exMap[e.exerciseId]?.name).filter(Boolean);
+  return (
+    <div className="list-item" onClick={() => nav.go({ name: 'summary', id: w.id })}>
+      <div className="grow">
+        <div style={{ fontWeight: 600 }}>
+          {new Date(w.startedAt).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · {new Date(w.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+        </div>
+        <div className="small muted">{fmtDuration(workoutDurationMs(w))} · {names.length} exercise{names.length === 1 ? '' : 's'}{b.cardioMinutes ? ` · ${b.cardioMinutes} min cardio` : ''}</div>
+        <div className="tiny muted" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{names.join(', ')}</div>
+      </div>
+      <span className="muted">›</span>
+    </div>
+  );
+}
+
+export function DayScreen({ dayKey: k }: { dayKey: string }) {
+  const { workouts } = useData();
+  const nav = useNav();
+  const list = workouts.filter((w) => w.status === 'finished' && dayKey(w.startedAt) === k).sort((a, b) => a.startedAt - b.startedAt);
+  const [y, mo, d] = k.split('-').map(Number);
+  const date = new Date(y, mo - 1, d);
+  return (
+    <div className="stack">
+      <button className="btn sm ghost" onClick={nav.back}>‹ Back</button>
+      <h1>{date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</h1>
+      <div className="card">
+        {list.map((w) => <WorkoutRow key={w.id} id={w.id} />)}
+        {!list.length && <p className="muted small">No workouts this day. Rest days are part of training.</p>}
+      </div>
+    </div>
+  );
+}
