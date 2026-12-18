@@ -160,3 +160,33 @@ export function csvExport(workouts: Workout[], exercises: Record<string, Exercis
   a.click();
 }
 const str = (v: unknown) => (v === undefined || v === null ? '' : String(v));
+
+export const BOXING_ID = 'seed-boxing-bag';
+
+/**
+ * Log a guided boxing session as a "Boxing bag" entry. Adds it to the workout
+ * in progress if there is one, otherwise saves it as its own finished workout.
+ */
+export async function logBoxing(p: { startedAt: number; endedAt: number; rounds: number; workSec: number; restSec: number; note: string }) {
+  const ex = await db().exercises.get(BOXING_ID);
+  if (!ex || ex.deleted) {
+    const { seedExercises } = await import('./seed');
+    const seedEx = seedExercises().find((e) => e.id === BOXING_ID)!;
+    await save('exercises', { ...(ex ?? seedEx), deleted: false });
+  }
+  const set: SetEntry = {
+    id: uid(), done: true, doneAt: p.endedAt,
+    rounds: p.rounds, workSec: p.workSec, restSec: p.restSec, note: p.note,
+  };
+  const entry: WorkoutEntry = { id: uid(), exerciseId: BOXING_ID, sets: [set], note: p.note };
+  const active = await activeWorkout();
+  if (active) {
+    const saved = await saveWorkout({ ...active, entries: [...active.entries, entry] });
+    return { workout: saved, addedToActive: true };
+  }
+  const w: Workout = {
+    id: uid(), startedAt: p.startedAt, endedAt: p.endedAt, status: 'finished', pauses: [],
+    entries: [entry], lastActivityAt: p.endedAt, updatedAt: Date.now(), note: p.note,
+  };
+  return { workout: await saveWorkout(w, false), addedToActive: false };
+}
