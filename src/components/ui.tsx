@@ -17,6 +17,7 @@ export function Stepper({ value, onChange, step = 1, placeholder, label, min = 0
         <button type="button" aria-label={`Less ${label ?? ''}`} onClick={() => bump(-step)}>−</button>
         <input
           inputMode="decimal"
+          autoComplete="off"
           type="text"
           value={shown}
           placeholder={placeholder}
@@ -37,14 +38,45 @@ export function Stepper({ value, onChange, step = 1, placeholder, label, min = 0
   );
 }
 
-export function Sheet({ onClose, children, title }: { onClose: () => void; children: ReactNode; title?: string }) {
+export function Sheet({ onClose, children, title, full, header }: { onClose: () => void; children: ReactNode; title?: string; full?: boolean; header?: ReactNode }) {
   return (
     <div className="sheet-bg" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
-        <div className="grab" />
-        {title && <div className="row between mb"><h2>{title}</h2><button className="btn xs ghost" onClick={onClose}>Close</button></div>}
-        {children}
+      <div className={`sheet ${full ? 'full' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
+        <div className="sheet-head">
+          <div className="grab" />
+          {title && <div className="row between"><h2>{title}</h2><button className="btn xs ghost" onClick={onClose}>Close</button></div>}
+          {header}
+        </div>
+        <div className="sheet-body">{children}</div>
       </div>
+    </div>
+  );
+}
+
+/** A search box that keeps Chrome's password / card / address bar away. */
+export function SearchInput({ value, onChange, placeholder, autoFocus }: { value: string; onChange: (v: string) => void; placeholder: string; autoFocus?: boolean }) {
+  return (
+    <div className="search">
+      <span className="search-ico" aria-hidden>⌕</span>
+      <input
+        className="field"
+        type="search"
+        role="searchbox"
+        name="slay-search"
+        inputMode="search"
+        enterKeyHint="search"
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        data-lpignore="true"
+        data-form-type="other"
+        autoFocus={autoFocus}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {value && <button type="button" className="search-clear" aria-label="Clear search" onClick={() => onChange('')}>✕</button>}
     </div>
   );
 }

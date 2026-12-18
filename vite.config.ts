@@ -25,7 +25,17 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // The text reader for Scan machine is large, so it is not downloaded
+        // up front. It is cached the first time you scan, then works offline.
+        globIgnores: ['ocr/**'],
+        runtimeCaching: [{
+          urlPattern: ({ url }) => url.pathname.includes('/ocr/'),
+          handler: 'CacheFirst',
+          options: { cacheName: 'ocr', expiration: { maxEntries: 10 } },
+        }],
+      },
     }),
   ],
   test: { environment: 'node' },

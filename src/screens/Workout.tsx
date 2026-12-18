@@ -9,6 +9,7 @@ import {
   type TargetSuggestion,
 } from '../lib/logic';
 import { addRest, skipRest, startRest, useRest } from '../lib/rest';
+import { haptic } from '../lib/haptics';
 import type { CardioBlock, CardioSegment, Effort, Exercise, SetEntry, Side, Unit, Workout, WorkoutEntry } from '../lib/types';
 import { Chips, Sheet, Stepper } from '../components/ui';
 import { AddExerciseSheet } from './AddExercise';
@@ -246,7 +247,7 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
     startRest(restSeconds);
   });
 
-  const onSetDone = () => startRest(restSeconds);
+  const onSetDone = () => { haptic(25); startRest(restSeconds); };
   const pbs = personalBests(ex, workouts);
 
   return (
@@ -349,7 +350,7 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
             {idx > 0 && <button className="btn xs" onClick={() => mutate((x) => { const [e] = x.entries.splice(idx, 1); x.entries.splice(idx - 1, 0, e); })}>Move up</button>}
             <button className="btn xs danger" onClick={() => { if (!entry.sets.some(isLogged) || confirm(`Remove ${ex.name} and its sets from this workout?`)) mutate((x) => { x.entries = x.entries.filter((y) => y.id !== entry.id); }); }}>Remove</button>
           </div>
-          <input className="field" placeholder="Note for this exercise (optional)" value={entry.note ?? ''} onChange={(e) => upd((x) => { x.note = e.target.value || undefined; })} />
+          <input className="field" autoComplete="off" placeholder="Note for this exercise (optional)" value={entry.note ?? ''} onChange={(e) => upd((x) => { x.note = e.target.value || undefined; })} />
           {pbs.length > 0 && (
             <div className="small muted">
               {pbs.slice(0, 3).map((p) => (
@@ -393,7 +394,7 @@ export const setupLine = (s: Exercise['setup']) => s ? [s.gym, s.machine, s.vari
 function SetupSheet({ entry, ex, onClose, onSave }: { entry: WorkoutEntry; ex: Exercise; onClose: () => void; onSave: (s: NonNullable<Exercise['setup']>, remember: boolean) => void }) {
   const [s, setS] = useState({ ...(entry.setup ?? ex.setup ?? {}) });
   const f = (k: keyof typeof s, label: string, ph: string) => (
-    <label className="f">{label}<input className="field" value={s[k] ?? ''} placeholder={ph} onChange={(e) => setS({ ...s, [k]: e.target.value || undefined })} /></label>
+    <label className="f">{label}<input className="field" autoComplete="off" value={s[k] ?? ''} placeholder={ph} onChange={(e) => setS({ ...s, [k]: e.target.value || undefined })} /></label>
   );
   return (
     <Sheet title="Machine setup" onClose={onClose}>
@@ -536,7 +537,7 @@ function SetRow({ ex, set, index, prev, onChange, onRemove, onDone }: {
         <button className={`check ${set.done ? 'done' : ''}`} onClick={toggleDone} aria-label="Done">✓</button>
       </div>
       {bw && mode === 'assisted' && (
-        <input className="field" style={{ minHeight: 38, marginBottom: 6 }} placeholder="Band colour or machine (optional)" value={set.assistType ?? ''} onChange={(e) => onChange((s) => { s.assistType = e.target.value || undefined; })} />
+        <input className="field" autoComplete="off" style={{ minHeight: 38, marginBottom: 6 }} placeholder="Band colour or machine (optional)" value={set.assistType ?? ''} onChange={(e) => onChange((s) => { s.assistType = e.target.value || undefined; })} />
       )}
       {assistedNote && <div className="small pill-good" style={{ paddingBottom: 6 }}>{assistedNote}</div>}
     </div>

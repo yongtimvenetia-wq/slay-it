@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useData } from '../lib/hooks';
-import { Chips, Sheet } from '../components/ui';
+import { Chips, SearchInput, Sheet } from '../components/ui';
 import type { Exercise } from '../lib/types';
 import { MUSCLES } from '../lib/seed';
 import { ExerciseForm } from './Exercises';
 import { saveExercise } from '../lib/actions';
+import { ScanMachine } from './ScanMachine';
 
 export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onPick: (e: Exercise) => void }) {
   const { exercises, workouts } = useData();
@@ -12,7 +13,7 @@ export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onP
   const [tab, setTab] = useState<'top' | 'recent' | 'muscle' | 'all'>('top');
   const [muscle, setMuscle] = useState<string>('Glutes');
   const [creating, setCreating] = useState(false);
-  const [scanInfo, setScanInfo] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   const recentIds = useMemo(() => {
     const ids: string[] = [];
@@ -47,23 +48,32 @@ export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onP
     );
   }
 
+  if (scanning) {
+    return (
+      <Sheet title="Scan machine" onClose={() => setScanning(false)}>
+        <ScanMachine onPick={onPick} onSearch={() => setScanning(false)} onCreate={() => { setScanning(false); setCreating(true); }} />
+      </Sheet>
+    );
+  }
+
   return (
-    <Sheet title="Add exercise" onClose={onClose}>
-      <input className="field" autoFocus placeholder="Search by name, muscle or machine" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="row mt">
-        <button className="btn sm grow" onClick={() => setScanInfo(true)}>📷 Scan machine</button>
-        <button className="btn sm grow" onClick={() => setCreating(true)}>+ Custom exercise</button>
-      </div>
-      {scanInfo && (
-        <div className="banner mt">Machine scanning is coming in phase two. For now, search or browse below. It will ask before using your camera or sending any photo.</div>
-      )}
-      {!q && (
-        <div className="mt">
-          <Chips value={tab} onChange={setTab} options={[{ v: 'top', label: '★ Favorites' }, { v: 'recent', label: 'Recent' }, { v: 'muscle', label: 'Muscle' }, { v: 'all', label: 'All' }]} />
-          {tab === 'muscle' && <div className="mt"><Chips value={muscle} onChange={setMuscle} options={[...MUSCLES, 'Cardio'].map((m) => ({ v: m, label: m }))} /></div>}
-        </div>
-      )}
-      <div className="mt">
+    <Sheet title="Add exercise" onClose={onClose} full header={
+      <>
+        <SearchInput value={q} onChange={setQ} placeholder="Search by name, muscle or machine" />
+        {!q && (
+          <>
+            <div className="row">
+              <button className="btn sm grow" onClick={() => setScanning(true)}>📷 Scan machine</button>
+              <button className="btn sm grow" onClick={() => setCreating(true)}>+ Custom exercise</button>
+            </div>
+            <Chips value={tab} onChange={setTab} options={[{ v: 'top', label: '★ Favorites' }, { v: 'recent', label: 'Recent' }, { v: 'muscle', label: 'Muscle' }, { v: 'all', label: 'All' }]} />
+            {tab === 'muscle' && <Chips value={muscle} onChange={setMuscle} options={[...MUSCLES, 'Cardio'].map((m) => ({ v: m, label: m }))} />}
+          </>
+        )}
+        {q && <div className="small muted">{list.length} match{list.length === 1 ? '' : 'es'}</div>}
+      </>
+    }>
+      <div>
         {tab === 'muscle' && muscle === 'Cardio' && !q
           ? visible.filter((e) => e.type === 'cardio' || e.type === 'rounds').map((e) => <Item key={e.id} e={e} onPick={onPick} />)
           : list.map((e) => <Item key={e.id} e={e} onPick={onPick} />)}
