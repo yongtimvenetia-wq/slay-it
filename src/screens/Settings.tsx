@@ -4,7 +4,7 @@ import { useData, useNav, useSync } from '../lib/hooks';
 import { csvExport, exportAll, importAll, saveExercise, saveSettings } from '../lib/actions';
 import { db } from '../lib/db';
 import {
-  guestDataCount, importGuestData, resetPassword, signInEmail, signInGoogle, signOut, signUpEmail, syncNow,
+  guestDataCount, importGuestData, resetPassword, setNewPassword, signInEmail, signOut, signUpEmail, syncNow,
 } from '../lib/sync';
 import { Stepper } from '../components/ui';
 import type { Settings } from '../lib/types';
@@ -98,6 +98,7 @@ export function AccountScreen() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [guestCount, setGuestCount] = useState(0);
+  const [info, setInfo] = useState<string | null>(null);
 
   useEffect(() => { if (sync.user) guestDataCount().then(setGuestCount).catch(() => {}); }, [sync.user]);
 
@@ -114,6 +115,19 @@ export function AccountScreen() {
         <div className="card stack">
           <p>Sign-in isn't switched on yet. Until it is, you're using Slay It as a guest: everything is saved on this phone only.</p>
           <p className="small muted">You can still download a backup file from Settings at any time.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (sync.user && sync.recovering) {
+    return (
+      <div className="stack">
+        <h1>Choose a new password</h1>
+        <div className="card stack">
+          <input className="field" type="password" autoComplete="new-password" placeholder="New password (6+ characters)" value={pw} onChange={(e) => setPw(e.target.value)} />
+          <button className="btn primary block" disabled={busy || pw.length < 6} onClick={() => run(async () => { await setNewPassword(pw); setPw(''); nav.toast('Password updated'); })}>Save new password</button>
+          {err && <div className="banner warn">{err}</div>}
         </div>
       </div>
     );
@@ -165,18 +179,21 @@ export function AccountScreen() {
       <h1>{mode === 'in' ? 'Sign in' : 'Create account'}</h1>
       <p className="muted small">Your workouts sync to your account, so a new phone gets everything back after you sign in. Each account's workouts are private.</p>
       <div className="card stack">
-        <button className="btn block" disabled={busy} onClick={() => run(signInGoogle)}>Continue with Google</button>
-        <div className="center tiny muted">or with email</div>
         <input className="field" type="email" autoComplete="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <input className="field" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} placeholder="Password (6+ characters)" value={pw} onChange={(e) => setPw(e.target.value)} />
-        <button className="btn primary block" disabled={busy || !email || pw.length < 6} onClick={() => run(() => (mode === 'in' ? signInEmail(email, pw) : signUpEmail(email, pw)))}>
+        <button className="btn primary block" disabled={busy || !email || pw.length < 6} onClick={() => run(async () => {
+          if (mode === 'in') return signInEmail(email, pw);
+          const needsConfirm = await signUpEmail(email, pw);
+          if (needsConfirm) setInfo(`Almost there! We sent a confirmation link to ${email}. Open it on this phone, then come back and sign in.`);
+        })}>
           {mode === 'in' ? 'Sign in' : 'Create account'}
         </button>
         <div className="row between">
           <button className="btn xs ghost" onClick={() => setMode(mode === 'in' ? 'up' : 'in')}>{mode === 'in' ? 'New here? Create an account' : 'Have an account? Sign in'}</button>
-          {mode === 'in' && <button className="btn xs ghost" disabled={!email} onClick={() => run(async () => { await resetPassword(email); nav.toast('Password reset email sent'); })}>Forgot password?</button>}
+          {mode === 'in' && <button className="btn xs ghost" disabled={!email} onClick={() => run(async () => { await resetPassword(email); setInfo(`We sent a password reset link to ${email}. Open it on this phone to choose a new password.`); })}>Forgot password?</button>}
         </div>
         {err && <div className="banner warn">{err}</div>}
+        {info && <div className="banner good">{info}</div>}
       </div>
       <div className="card small muted">
         Not ready? Keep logging as a guest. Guest data stays on this phone until you sign in and choose to add it to your account.
@@ -187,12 +204,14 @@ export function AccountScreen() {
 
 function friendly(e: unknown) {
   const m = e instanceof Error ? e.message : String(e);
-  if (/invalid-credential|wrong-password|user-not-found/.test(m)) return 'That email and password do not match. Try again or reset your password.';
-  if (/email-already-in-use/.test(m)) return 'An account with this email already exists. Sign in instead.';
-  if (/network/.test(m)) return 'No connection. Try again when you are online.';
-  if (/popup-closed/.test(m)) return 'Sign-in was closed before it finished.';
-  if (/weak-password/.test(m)) return 'Please choose a password with at least 6 characters.';
-  return m.replace('Firebase: ', '');
+  const msg = m || (e as { message?: string })?.message || '';
+  if (/invalid login credentials/i.test(msg)) return 'That email and password do not match. Try again or reset your password.';
+  if (/email not confirmed/i.test(msg)) return 'Please open the confirmation link we emailed you first, then sign in.';
+  if (/already registered/i.test(msg)) return 'An account with this email already exists. Sign in instead.';
+  if (/fetch|network/i.test(msg)) return 'No connection. Try again when you are online.';
+  if (/password/i.test(msg) && /least/i.test(msg)) return 'Please choose a longer password.';
+  if (/rate limit/i.test(msg)) return 'Too many emails sent. Please wait a few minutes and try again.';
+  return msg;
 }
 
 export function SetupScreen({ onDone }: { onDone?: () => void }) {

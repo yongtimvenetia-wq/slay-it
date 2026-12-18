@@ -283,7 +283,6 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
             <div className="info">
               <div className="label">Last time{machine && !otherMachine ? ` on ${machine}` : ''}</div>
               <p style={{ marginTop: 6 }}>{fmtDate(last.workout.startedAt)}, {daysAgoLabel(last.workout.startedAt)}. {describeEntry(last.entry, ex)}.</p>
-              {last.entry.effort && <p className="small muted">You marked it {effortWord(last.entry.effort)}.</p>}
               {last.entry.note && <p className="small muted">Note: {last.entry.note}</p>}
               {last.entry.setup && setupLine(last.entry.setup) && <p className="small muted">Setup: {setupLine(last.entry.setup)}</p>}
             </div>
@@ -337,18 +336,6 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
                 </div>
               </div>
             )}
-
-          {/* Effort */}
-          {(ex.type === 'single' ? null : (
-            <div>
-              <div className="label">How did it feel? (optional)</div>
-              <div className="row mt" style={{ marginTop: 6 }}>
-                {(['easy', 'right', 'hard'] as Effort[]).map((ef) => (
-                  <button key={ef} className={`btn sm grow ${entry.effort === ef ? 'on' : ''}`} onClick={() => upd((e) => { e.effort = e.effort === ef ? undefined : ef; })}>{effortWord(ef, true)}</button>
-                ))}
-              </div>
-            </div>
-          ))}
 
           {/* More */}
           <div className="row wrap">
@@ -479,15 +466,6 @@ function SetRow({ ex, set, index, prev, onChange, onRemove, onDone }: {
         {sideRow('left')}
         {sideRow('right')}
         {unitToggle}
-        {!set.warmup && (['left', 'right'] as Side[]).map((side) => (
-          <div key={side} className="row" style={{ marginTop: 6, gap: 6 }}>
-            <span className="tiny muted" style={{ width: 52 }}>{side === 'left' ? 'Left' : 'Right'} felt</span>
-            {(['easy', 'right', 'hard'] as Effort[]).map((ef) => (
-              <button key={ef} className={`chip ${set[side]?.effort === ef ? 'on' : ''}`} style={{ padding: '4px 10px', fontSize: 12 }}
-                onClick={() => onChange((s) => { const c = s[side] ?? {}; s[side] = { ...c, effort: c.effort === ef ? undefined : ef }; })}>{effortWord(ef, true)}</button>
-            ))}
-          </div>
-        ))}
       </div>
     );
   }

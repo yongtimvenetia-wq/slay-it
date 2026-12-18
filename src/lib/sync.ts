@@ -1,15 +1,7 @@
-import { initializeApp, type FirebaseApp } from 'firebase/app';
-import {
-  getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
-  createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail,
-  signOut as fbSignOut, type Auth, type User, getRedirectResult,
-} from 'firebase/auth';
-import {
-  getFirestore, collection, getDocs, query, where, doc, writeBatch, type Firestore,
-} from 'firebase/firestore';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import Dexie from 'dexie';
-import { firebaseConfig } from '../firebase-config';
-import { db, switchDb, userDbName, GUEST_DB, SYNC_TABLES, getMeta, setMeta, WorkoutDB } from './db';
+import { supabaseConfig } from '../supabase-config';
+import { db, switchDb, userDbName, GUEST_DB, SYNC_TABLES, getMeta, setMeta, WorkoutDB, type SyncTable } from './db';
 import { ensureSeed } from './seed';
 
 // ---- How sync works ----
@@ -19,22 +11,21 @@ import { ensureSeed } from './seed';
 //  2. Push: upload records changed on this phone (the "dirty" queue).
 // Nothing is ever replaced by an empty copy, so a fresh install cannot wipe the
 // account, an interrupted restore can be retried, and syncing twice never
-// creates duplicates.
+// creates duplicates (rows are keyed by user + table + id).
 
 export type SyncState = {
-  enabled: boolean; // Firebase configured
+  enabled: boolean; // Supabase configured
   user: { uid: string; email: string | null; name: string | null } | null;
   status: 'guest' | 'idle' | 'syncing' | 'offline' | 'error';
   lastSyncAt?: number;
   pending: number;
   message?: string;
   restoring?: { done: number; total: number };
+  recovering?: boolean; // opened from a password reset email
 };
 
-let app: FirebaseApp | null = null;
-let auth: Auth | null = null;
-let fs: Firestore | null = null;
-let state: SyncState = { enabled: !!firebaseConfig, user: null, status: 'guest', pending: 0 };
+let sb: SupabaseClient | null = null;
+let state: SyncState = { enabled: !!supabaseConfig, user: null, status: 'guest', pending: 0 };
 const subs = new Set<(s: SyncState) => void>();
 
 function set(p: Partial<SyncState>) {
@@ -52,33 +43,44 @@ export async function refreshPending() {
   set({ pending: await db().dirty.count(), lastSyncAt: await getMeta<number>('lastSyncAt') });
 }
 
+const appUrl = () => location.origin + location.pathname;
+
 export async function initSync(onReady: () => void) {
-  if (!firebaseConfig) {
+  if (!supabaseConfig) {
     switchDb(GUEST_DB);
     await ensureSeed();
     await refreshPending();
     onReady();
     return;
   }
-  app = initializeApp(firebaseConfig);
-  auth = getAuth(app);
-  fs = getFirestore(app);
-  getRedirectResult(auth).catch(() => {});
+  sb = createClient(supabaseConfig.url, supabaseConfig.key, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+  });
   let first = true;
-  onAuthStateChanged(auth, async (u: User | null) => {
-    if (u) {
-      switchDb(userDbName(u.uid));
-      set({ user: { uid: u.uid, email: u.email, name: u.displayName }, status: 'idle' });
-    } else {
-      switchDb(GUEST_DB);
-      set({ user: null, status: 'guest' });
-    }
-    await ensureSeed();
-    await refreshPending();
-    if (first) { first = false; onReady(); }
-    if (u) syncNow();
+  let currentUid: string | undefined;
+  sb.auth.onAuthStateChange((event, session) => {
+    // Supabase advises not awaiting inside this callback.
+    setTimeout(async () => {
+      if (event === 'PASSWORD_RECOVERY') set({ recovering: true });
+      const u = session?.user;
+      if (u?.id !== currentUid || first) {
+        currentUid = u?.id;
+        if (u) {
+          switchDb(userDbName(u.id));
+          set({ user: { uid: u.id, email: u.email ?? null, name: null }, status: 'idle' });
+        } else {
+          switchDb(GUEST_DB);
+          set({ user: null, status: 'guest' });
+        }
+        await ensureSeed();
+        await refreshPending();
+        if (u) syncNow();
+      }
+      if (first) { first = false; onReady(); }
+    }, 0);
   });
   window.addEventListener('online', () => syncNow());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
   setInterval(() => { if (state.user && state.pending) syncNow(); }, 60_000);
 }
 
@@ -86,7 +88,7 @@ let syncing: Promise<void> | null = null;
 let again = false;
 
 export function syncNow(): Promise<void> {
-  if (!state.user || !fs) return Promise.resolve();
+  if (!state.user || !sb) return Promise.resolve();
   if (syncing) { again = true; return syncing; }
   syncing = (async () => {
     do {
@@ -106,8 +108,9 @@ export function scheduleSync() {
   debounce = setTimeout(() => syncNow(), 1500);
 }
 
+type Row = { tbl: SyncTable; id: string; updated_at: number; data: { id: string; updatedAt: number } };
+
 async function runSync() {
-  const user = state.user!;
   const d = db();
   if (!navigator.onLine) {
     set({ status: 'offline', message: 'Saved on this phone only' });
@@ -119,49 +122,50 @@ async function runSync() {
     const lastPull = (await getMeta<number>('lastPullAt')) ?? 0;
     const firstRestore = lastPull === 0;
     const started = Date.now();
-    let total = 0;
-    const snaps = [];
-    for (const t of SYNC_TABLES) {
-      const col = collection(fs!, 'users', user.uid, t);
-      // Small overlap so clock differences between phones never skip a change.
-      const q = lastPull ? query(col, where('updatedAt', '>', lastPull - 5 * 60_000)) : col;
-      const snap = await getDocs(q);
-      total += snap.size;
-      snaps.push({ t, snap });
+    const since = lastPull ? lastPull - 5 * 60_000 : -1; // overlap covers clock differences between phones
+    const rows: Row[] = [];
+    const PAGE = 1000;
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await sb!.from('records').select('tbl,id,updated_at,data')
+        .gt('updated_at', since).order('updated_at', { ascending: true }).order('id').range(from, from + PAGE - 1);
+      if (error) throw error;
+      rows.push(...(data as Row[]));
+      if (firstRestore) set({ restoring: { done: 0, total: rows.length } });
+      if (!data || data.length < PAGE) break;
     }
-    if (firstRestore && total) set({ restoring: { done: 0, total } });
     let done = 0;
-    for (const { t, snap } of snaps) {
-      const table = d.table(t);
-      for (const docSnap of snap.docs) {
-        const remote = docSnap.data() as { id: string; updatedAt: number };
-        const local = await table.get(remote.id);
-        const isDirty = !!(await d.dirty.get(`${t}:${remote.id}`));
-        if (!local || remote.updatedAt > local.updatedAt || (!isDirty && remote.updatedAt >= local.updatedAt)) {
-          await table.put(remote);
-          if (isDirty && local && remote.updatedAt > local.updatedAt) await d.dirty.delete(`${t}:${remote.id}`);
-        }
-        done++;
-        if (firstRestore && done % 20 === 0) set({ restoring: { done, total } });
+    for (const r of rows) {
+      if (!SYNC_TABLES.includes(r.tbl)) continue;
+      const table = d.table(r.tbl);
+      const local = await table.get(r.id);
+      const key = `${r.tbl}:${r.id}`;
+      const isDirty = !!(await d.dirty.get(key));
+      if (!local || r.data.updatedAt > local.updatedAt || (!isDirty && r.data.updatedAt >= local.updatedAt)) {
+        await table.put(r.data);
+        if (isDirty && local && r.data.updatedAt > local.updatedAt) await d.dirty.delete(key);
       }
+      done++;
+      if (firstRestore && done % 25 === 0) set({ restoring: { done, total: rows.length } });
     }
     await setMeta('lastPullAt', started);
     set({ restoring: undefined });
 
     // ---- Push ----
     const dirty = await d.dirty.toArray();
-    for (let i = 0; i < dirty.length; i += 400) {
-      const chunk = dirty.slice(i, i + 400);
-      const batch = writeBatch(fs!);
+    for (let i = 0; i < dirty.length; i += 200) {
+      const chunk = dirty.slice(i, i + 200);
       const sentAt = new Map<string, number>();
+      const payload = [];
       for (const item of chunk) {
         const rec = await d.table(item.table).get(item.id);
-        if (rec) {
-          batch.set(doc(fs!, 'users', user.uid, item.table, item.id), stripUndefined(rec));
-          sentAt.set(item.key, rec.updatedAt);
-        }
+        if (!rec) continue;
+        sentAt.set(item.key, rec.updatedAt);
+        payload.push({ tbl: item.table, id: item.id, updated_at: rec.updatedAt, data: JSON.parse(JSON.stringify(rec)) });
       }
-      await batch.commit();
+      if (payload.length) {
+        const { error } = await sb!.from('records').upsert(payload, { onConflict: 'user_id,tbl,id' });
+        if (error) throw error;
+      }
       // Only clear entries that were not changed again while uploading.
       for (const item of chunk) {
         const rec = await d.table(item.table).get(item.id);
@@ -172,8 +176,8 @@ async function runSync() {
     await setMeta('lastSyncAt', now);
     set({ status: 'idle', lastSyncAt: now, message: undefined });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    const offline = !navigator.onLine || /offline|network|unavailable/i.test(msg);
+    const msg = e instanceof Error ? e.message : (e as { message?: string })?.message ?? String(e);
+    const offline = !navigator.onLine || /fetch|network|offline|failed to/i.test(msg);
     set({
       status: offline ? 'offline' : 'error',
       message: offline ? 'Saved on this phone only' : `Sync problem: ${msg}. Your data is safe on this phone.`,
@@ -184,31 +188,31 @@ async function runSync() {
   }
 }
 
-function stripUndefined<T>(v: T): T {
-  return JSON.parse(JSON.stringify(v));
-}
-
 // ---- Account actions ----
 
-export async function signInGoogle() {
-  const provider = new GoogleAuthProvider();
-  const standalone = window.matchMedia('(display-mode: standalone)').matches;
-  try {
-    if (standalone) await signInWithRedirect(auth!, provider);
-    else await signInWithPopup(auth!, provider);
-  } catch (e) {
-    await signInWithRedirect(auth!, provider);
-    throw e;
-  }
+const check = <T extends { error: unknown }>(r: T) => { if (r.error) throw r.error; return r; };
+
+/** Returns true if the account needs email confirmation before signing in. */
+export async function signUpEmail(email: string, pw: string): Promise<boolean> {
+  const r = check(await sb!.auth.signUp({ email, password: pw, options: { emailRedirectTo: appUrl() } }));
+  return !r.data.session;
 }
-export const signUpEmail = (email: string, pw: string) => createUserWithEmailAndPassword(auth!, email, pw);
-export const signInEmail = (email: string, pw: string) => signInWithEmailAndPassword(auth!, email, pw);
-export const resetPassword = (email: string) => sendPasswordResetEmail(auth!, email);
+export async function signInEmail(email: string, pw: string) {
+  check(await sb!.auth.signInWithPassword({ email, password: pw }));
+}
+export async function resetPassword(email: string) {
+  check(await sb!.auth.resetPasswordForEmail(email, { redirectTo: appUrl() }));
+}
+export async function setNewPassword(pw: string) {
+  check(await sb!.auth.updateUser({ password: pw }));
+  set({ recovering: false });
+}
 
 /** Sign out hides this account's history on the phone; the synced copy stays in the account. */
 export async function signOut() {
   const name = db().name;
-  await fbSignOut(auth!);
+  await sb!.auth.signOut();
+  switchDb(GUEST_DB);
   await Dexie.delete(name);
 }
 
@@ -233,7 +237,7 @@ export async function importGuestData() {
     for (const t of SYNC_TABLES) {
       const rows = await g.table(t).toArray();
       for (const r of rows) {
-        if (r.updatedAt === 0) continue; // untouched seed
+        if (r.updatedAt === 0) continue; // untouched starting data
         const local = await d.table(t).get(r.id);
         if (!local || r.updatedAt > local.updatedAt) {
           await d.table(t).put(r);

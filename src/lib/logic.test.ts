@@ -45,10 +45,11 @@ describe('pull-ups: last time and target', () => {
     const s = suggestTarget(pull, entry)!;
     expect(s.kind).toBe('progress');
     expect(s.plan.reps).toEqual([4, 4, 3]);
-    expect(s.plan.reason).toBe('Try 4, 4 and 3 for 11 total. You marked 10 reps easy last time.');
+    expect(s.plan.reason).toBe('Try 4, 4 and 3 for 11 total. You did 10 reps last time.');
   });
-  it('offers repeat when not easy', () => {
-    expect(suggestTarget(pull, { ...entry, effort: 'right' })!.kind).toBe('repeat');
+  it('offers repeat when the plan was missed', () => {
+    expect(suggestTarget(pull, { ...entry, effort: undefined })!.kind).toBe('progress');
+    expect(suggestTarget(pull, { ...entry, target: { reps: [5, 5, 5], reason: '' } })!.kind).toBe('repeat');
   });
   it('finds the latest finished session, ignoring unfinished and other exercises', () => {
     const chin = wk({ id: 'chin', startedAt: t(12), entries: [{ id: 'c', exerciseId: 'chin', sets: [{ id: '1', done: true, reps: 5 }] }] });
@@ -151,7 +152,7 @@ describe('left side tracking', () => {
     const abd = ex({ id: 'abd', type: 'single' });
     const easy = { ...last, sets: [{ ...last.sets[0], left: { ...last.sets[0].left!, effort: 'easy' as const } }] };
     expect(suggestTarget(abd, easy, 'left')!.plan.reps).toEqual([9]);
-    expect(suggestTarget(abd, easy, 'right')!.kind).toBe('repeat');
+    expect(suggestTarget(abd, easy, 'right')!.plan.reps).toEqual([11]);
   });
 });
 

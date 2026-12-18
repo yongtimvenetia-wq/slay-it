@@ -67,7 +67,8 @@ function Main() {
   const needsSetup = !data.settings.setupDone && !waitingForRestore;
 
   let screen;
-  if (needsSetup && route.name === 'home') screen = <SetupScreen />;
+  if (sync.recovering) screen = <AccountScreen />;
+  else if (needsSetup && route.name === 'home') screen = <SetupScreen />;
   else switch (route.name) {
     case 'home': screen = waitingForRestore && !data.settings.setupDone ? <Restoring /> : <HomeScreen />; break;
     case 'history': screen = <HistoryScreen />; break;

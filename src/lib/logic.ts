@@ -199,19 +199,20 @@ export interface TargetSuggestion {
   plan: TargetPlan;
 }
 
-/** One small change, only if the plan was completed and marked easy. */
+/** One small change when last time's plan was completed (and not marked hard). Effort ratings are optional. */
 export function suggestTarget(ex: Exercise, last: WorkoutEntry | null, side?: Side): TargetSuggestion | null {
   if (!last) return null;
   const sets = last.sets.filter((s) => !s.warmup && (side ? sideDone(s[side]) : isWorkingDone(s)));
   const effort: Effort | undefined = side
     ? (sets.map((s) => s[side]?.effort).find(Boolean) ?? last.effort)
     : last.effort;
+  const ok = effort !== 'hard';
 
   if (ex.type === 'cardio') {
     const total = last.cardio ? cardioSummary(last.cardio.blocks).totalMinutes : 0;
     if (!total) return null;
-    if (effort === 'easy' && plannedMet(last, [], [])) {
-      return { kind: 'progress', plan: { minutes: total + 2, reason: `Try 2 more minutes at the same speed and incline. You marked ${total} minutes easy last time.` } };
+    if (ok && plannedMet(last, [], [])) {
+      return { kind: 'progress', plan: { minutes: total + 2, reason: `Try 2 more minutes at the same speed and incline. You did ${total} minutes last time.` } };
     }
     return { kind: 'repeat', plan: { minutes: total, reason: 'Repeat last time.' } };
   }
@@ -220,8 +221,8 @@ export function suggestTarget(ex: Exercise, last: WorkoutEntry | null, side?: Si
   if (ex.type === 'hold') {
     const secs = sets.map((s) => s.seconds ?? 0);
     const load = sets[0].weight;
-    if (effort === 'easy' && plannedMet(last, [], secs)) {
-      return { kind: 'progress', plan: { seconds: secs.map((x) => x + 5), weight: load, reason: `Try 5 more seconds per hold${load ? ` at the same ${fmtWeight(load, sets[0].unit)}` : ''}. You marked it easy last time.` } };
+    if (ok && plannedMet(last, [], secs)) {
+      return { kind: 'progress', plan: { seconds: secs.map((x) => x + 5), weight: load, reason: `Try 5 more seconds per hold${load ? ` at the same ${fmtWeight(load, sets[0].unit)}` : ''}. You completed your holds last time.` } };
     }
     return { kind: 'repeat', plan: { seconds: secs, weight: load, reason: 'Repeat last time.' } };
   }
@@ -231,7 +232,7 @@ export function suggestTarget(ex: Exercise, last: WorkoutEntry | null, side?: Si
   const reps = sets.map((s) => (side ? s[side]?.reps : s.reps) ?? 0);
   const weight = side ? sets[0][side]?.weight : sets[0].weight;
   const total = reps.reduce((a, b) => a + b, 0);
-  if (effort === 'easy' && plannedMet(last, reps, [])) {
+  if (ok && plannedMet(last, reps, [])) {
     const next = addOneRep(reps);
     const nextTotal = next.reduce((a, b) => a + b, 0);
     const sideLabel = side ? `${side === 'left' ? 'Left' : 'Right'} side: ` : '';
@@ -239,7 +240,7 @@ export function suggestTarget(ex: Exercise, last: WorkoutEntry | null, side?: Si
       kind: 'progress',
       plan: {
         reps: next, weight, side,
-        reason: `${sideLabel}Try ${listJoin(next)} for ${nextTotal} total. You marked ${total} reps easy last time.`,
+        reason: `${sideLabel}Try ${listJoin(next)} for ${nextTotal} total. You did ${total} reps last time.`,
       },
     };
   }
