@@ -10,6 +10,7 @@ import { Stepper, Chevron } from '../components/ui';
 import type { Settings } from '../lib/types';
 import { useInstall } from '../lib/install';
 import { MY_EXERCISE_IDS } from '../lib/seed';
+import { ProfileCard } from './Benchmarks';
 
 export function SettingsScreen() {
   const { settings, workouts, exMap } = useData();
@@ -65,6 +66,8 @@ export function SettingsScreen() {
         <button className="btn sm" onClick={() => nav.go({ name: 'setup' })}>Review my starting setup</button>
       </div>
 
+      <ProfileCard settings={settings} upd={upd} />
+
       <div className="card stack">
         <div className="label">Backup and export</div>
         <button className="btn block" onClick={exportAll}>Download a backup file</button>
@@ -80,10 +83,6 @@ export function SettingsScreen() {
         <p className="tiny muted">Restoring merges with what's here. Newer copies win and nothing is duplicated.</p>
       </div>
 
-      <div className="card stack">
-        <div className="label">Coming in phase two</div>
-        <p className="small muted">Scan a machine with your camera, and opt-in comparisons with published benchmarks.</p>
-      </div>
 
       <div className="card stack">
         <div className="label">Danger zone</div>

@@ -28,6 +28,7 @@ const LIBRARY: SeedEx[] = [
   { name: 'Pull-ups', type: 'bodyweight', primary: ['Lats'], secondary: ['Biceps'] },
   { name: 'Chin-ups', type: 'bodyweight', primary: ['Lats', 'Biceps'] },
   { name: 'Push-ups', type: 'bodyweight', primary: ['Chest'], secondary: ['Triceps', 'Shoulders'] },
+  { name: 'Knee push-ups', type: 'bodyweight', primary: ['Chest'], secondary: ['Triceps', 'Shoulders'] },
   { name: 'Assisted pull-up machine', type: 'bodyweight', primary: ['Lats'], secondary: ['Biceps'] },
   { name: 'Deadlift', type: 'strength', primary: ['Glutes', 'Hamstrings'], secondary: ['Lower back'] },
   { name: 'Back squat', type: 'strength', primary: ['Quadriceps', 'Glutes'] },

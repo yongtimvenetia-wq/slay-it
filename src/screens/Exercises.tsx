@@ -7,7 +7,9 @@ import { Chips, SearchInput, Sheet, TrendChart, Chevron } from '../components/ui
 import {
   cardioSummary, compareSide, describeEntry, findLastSession, fmtWeight, personalBests, sideDone, workingSets,
 } from '../lib/logic';
-import type { Exercise, ExerciseType, Side, Unit, LoadMode } from '../lib/types';
+import type { Exercise, ExerciseType, Side, Unit, LoadMode, Workout, WorkoutEntry } from '../lib/types';
+import { compare, hasBenchmark } from '../lib/benchmarks';
+import { BenchDetail } from './Benchmarks';
 import { fmtDate, setupLine } from './Workout';
 import { scheduleSync } from '../lib/sync';
 
@@ -205,6 +207,8 @@ export function ExerciseDetail({ id }: { id: string }) {
 
       {ex.type === 'single' && <SideProgress ex={ex} />}
 
+      <ExerciseBench ex={ex} sessions={sessions} />
+
       {pbs.length > 0 && (
         <div className="card">
           <div className="label">Personal bests</div>
@@ -280,6 +284,24 @@ export function SideProgress({ ex, compact }: { ex: Exercise; compact?: boolean 
             ) : <div className="small muted" style={{ marginTop: 4 }}>Not logged yet</div>}
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+function ExerciseBench({ ex, sessions }: { ex: Exercise; sessions: { w: Workout; e: WorkoutEntry }[] }) {
+  const { settings } = useData();
+  if (ex.type === 'cardio' || ex.type === 'rounds') return null;
+  const last = sessions.find((s) => workingSets(s.e).length);
+  return (
+    <div className="card">
+      <div className="label">How you compare</div>
+      <div style={{ marginTop: 6 }}>
+        {!hasBenchmark(ex)
+          ? <p className="small muted">No matching benchmark yet. There's no published chart for this exercise by age and size, so the app sticks to your own progress below.</p>
+          : last
+            ? <><div className="tiny muted" style={{ marginBottom: 4 }}>From your last session, {fmtDate(last.w.startedAt)}</div><BenchDetail r={compare(last.e, ex, last.w, settings.profile)} /></>
+            : <p className="small muted">Log a session to see how you compare.</p>}
       </div>
     </div>
   );

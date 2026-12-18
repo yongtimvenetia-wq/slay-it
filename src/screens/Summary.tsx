@@ -9,11 +9,13 @@ import { MuscleEditor } from './Exercises';
 import { fmtDate, toLocalInput } from './Workout';
 import { scheduleSync } from '../lib/sync';
 import type { Workout } from '../lib/types';
+import { compareWorkout } from '../lib/benchmarks';
+import { WorkoutBenchCard } from './Benchmarks';
 
 export function SummaryScreen({ id }: { id: string }) {
   const k = useDbKey();
   const w = useLiveQuery(() => db().workouts.get(id), [id, k]);
-  const { exMap, workouts } = useData();
+  const { exMap, workouts, settings } = useData();
   const nav = useNav();
   const [sel, setSel] = useState<string | null>(null);
   const [musclesFor, setMusclesFor] = useState<string | null>(null);
@@ -58,6 +60,8 @@ export function SummaryScreen({ id }: { id: string }) {
           {records.map((r) => <p key={r} style={{ marginTop: 6 }}>🏆 {r}</p>)}
         </div>
       )}
+
+      {w.status === 'finished' && <WorkoutBenchCard items={compareWorkout(w, exMap, settings.profile)} compareOn={!!settings.profile?.compare} />}
 
       <div className="card">
         <div className="label">Exercises</div>
