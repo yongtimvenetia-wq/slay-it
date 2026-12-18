@@ -5,6 +5,7 @@ import type { Exercise } from '../lib/types';
 import { MUSCLES } from '../lib/seed';
 import { ExerciseForm } from './Exercises';
 import { saveExercise } from '../lib/actions';
+import { ScanMachine } from './ScanMachine';
 
 export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onPick: (e: Exercise) => void }) {
   const { exercises, workouts } = useData();
@@ -12,7 +13,7 @@ export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onP
   const [tab, setTab] = useState<'top' | 'recent' | 'muscle' | 'all'>('top');
   const [muscle, setMuscle] = useState<string>('Glutes');
   const [creating, setCreating] = useState(false);
-  const [scanInfo, setScanInfo] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   const recentIds = useMemo(() => {
     const ids: string[] = [];
@@ -47,16 +48,21 @@ export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onP
     );
   }
 
+  if (scanning) {
+    return (
+      <Sheet title="Scan machine" onClose={() => setScanning(false)}>
+        <ScanMachine onPick={onPick} onSearch={() => setScanning(false)} onCreate={() => { setScanning(false); setCreating(true); }} />
+      </Sheet>
+    );
+  }
+
   return (
     <Sheet title="Add exercise" onClose={onClose}>
       <input className="field" autoFocus placeholder="Search by name, muscle or machine" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="row mt">
-        <button className="btn sm grow" onClick={() => setScanInfo(true)}>📷 Scan machine</button>
+        <button className="btn sm grow" onClick={() => setScanning(true)}>📷 Scan machine</button>
         <button className="btn sm grow" onClick={() => setCreating(true)}>+ Custom exercise</button>
       </div>
-      {scanInfo && (
-        <div className="banner mt">Machine scanning is coming in phase two. For now, search or browse below. It will ask before using your camera or sending any photo.</div>
-      )}
       {!q && (
         <div className="mt">
           <Chips value={tab} onChange={setTab} options={[{ v: 'top', label: '★ Favorites' }, { v: 'recent', label: 'Recent' }, { v: 'muscle', label: 'Muscle' }, { v: 'all', label: 'All' }]} />

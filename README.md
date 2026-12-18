@@ -20,7 +20,9 @@ A one-handed personal workout log that runs in your phone's browser and installs
 - Left-side priority view for pinned single-leg exercises
 - Guest mode, email sign-in with password reset, automatic sync, backup file, restore and CSV export
 
-Phase two: scan a machine with the camera, and opt-in peer benchmarks.
+Scan machine (Add exercise → 📷 Scan machine): photograph a machine's name plate and the app reads the words on the phone (Tesseract, served from `public/ocr`, copied there by `scripts/copy-ocr.mjs` on dev and build). Photos are never uploaded or saved. Matching rules live in `src/lib/scanMatch.ts`.
+
+Still to come: opt-in peer benchmarks.
 
 ## Turning on sign-in and sync (one time)
 
