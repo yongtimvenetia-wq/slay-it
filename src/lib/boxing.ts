@@ -131,3 +131,6 @@ export function comboGapSec(c: Move[], pace: Pace, focus: Focus): number {
   const reset = { easy: 1.8, medium: 1.1, fast: 0.5 }[pace] + (focus === 'power' ? 1 : 0);
   return hear + perMove * c.length + reset;
 }
+
+/** Recorded clip names for a combo: "n1", "n2", "SL"… */
+export const comboClips = (c: Move[]) => c.map((m) => (typeof m === 'number' ? `n${m}` : m)) as ('n1' | 'n2' | 'n3' | 'n4' | 'n5' | 'n6' | 'SL' | 'SR' | 'RL' | 'RR' | 'D')[];

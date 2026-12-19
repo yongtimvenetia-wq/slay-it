@@ -39,3 +39,12 @@ describe('guided boxing', () => {
     expect(comboGapSec([1, 2], 'fast', 'cardio')).toBeLessThan(g);
   });
 });
+
+import clips from './voice-clips.json';
+import { comboClips } from './boxing';
+describe('voice clips', () => {
+  it('has a recorded clip for every move and round', () => {
+    for (const k of comboClips([1, 2, 3, 4, 5, 6, 'SL', 'SR', 'RL', 'RR', 'D'])) expect(clips).toHaveProperty(k);
+    for (let r = 1; r <= roundsFor(15); r++) expect(clips).toHaveProperty(`round${r}`);
+  });
+});
