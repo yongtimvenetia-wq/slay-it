@@ -4,9 +4,9 @@ import { Sheet, Stepper } from '../components/ui';
 import { logBoxing } from '../lib/actions';
 import {
   FOCUSES, LENGTHS, PACES, REST_SEC, WORK_SEC, buildSegments, comboGapSec, moveLabel, moveName, pickCombo,
-  roundsDone, roundsFor, segmentAt, speakCombo, totalSec, workSecDone, type Focus, type Move, type Pace,
+  comboClips, roundsDone, roundsFor, segmentAt, speakCombo, totalSec, workSecDone, type Focus, type Move, type Pace,
 } from '../lib/boxing';
-import { beep, bell, canSpeak, hush, keepAwake, say, unlockAudio, wakeLockLost } from '../lib/voice';
+import { beep, bell, cue, keepAwake, loadClips, silence, unlockAudio, wakeLockLost, type ClipKey } from '../lib/voice';
 import { fmtClock } from '../lib/logic';
 
 interface Prefs { minutes: number; focus: Focus; pace: Pace }
@@ -26,6 +26,8 @@ export function BoxingScreen() {
 
 function BoxingSetup({ prefs, setPrefs, onStart }: { prefs: Prefs; setPrefs: (p: Prefs) => void; onStart: () => void }) {
   const nav = useNav();
+  // Start downloading the voice clips straight away.
+  useEffect(() => { unlockAudio(); }, []);
   const rounds = roundsFor(prefs.minutes);
   const up = (p: Partial<Prefs>) => setPrefs({ ...prefs, ...p });
   return (
@@ -67,11 +69,10 @@ function BoxingSetup({ prefs, setPrefs, onStart }: { prefs: Prefs; setPrefs: (p:
             <button key={p.v} className={`btn grow sm ${prefs.pace === p.v ? 'on' : ''}`} onClick={() => up({ pace: p.v })}>{p.label}</button>
           ))}
         </div>
-        <button className="btn sm ghost" onClick={() => { unlockAudio(); say(speakCombo([1, 2, 3, 'SL'])); }}>🔊 Test the voice</button>
-        {!canSpeak() && <p className="small" style={{ color: 'var(--warn)' }}>This browser can't speak. Open the app in Chrome to hear the callouts.</p>}
+        <button className="btn sm ghost" onClick={async () => { unlockAudio(); await loadClips(); cue(comboClips([1, 2, 3, 'SL']), speakCombo([1, 2, 3, 'SL'])); }}>🔊 Test the voice</button>
       </div>
 
-      <button className="btn primary block big-btn" onClick={() => { unlockAudio(); onStart(); }}>Start {prefs.minutes} min workout</button>
+      <button className="btn primary block big-btn" onClick={async () => { unlockAudio(); await loadClips(); onStart(); }}>Start {prefs.minutes} min workout</button>
       <p className="tiny muted center">Keep Slay It open on screen while you box. The screen stays on by itself.</p>
     </div>
   );
@@ -104,11 +105,11 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
 
   // Start: voice, keep screen awake, and stop talking when leaving.
   useEffect(() => {
-    say(`Get in your stance. ${rounds} rounds, ${focusLabel.toLowerCase()}. Starting soon.`);
+    cue(['stance'], 'Get in your stance. Starting soon.');
     void keepAwake(true);
     const onVis = () => { if (document.visibilityState === 'visible') { wakeLockLost(); void keepAwake(true); } };
     document.addEventListener('visibilitychange', onVis);
-    return () => { hush(); void keepAwake(false); document.removeEventListener('visibilitychange', onVis); };
+    return () => { silence(); void keepAwake(false); document.removeEventListener('visibilitychange', onVis); };
   }, []);
 
   useEffect(() => {
@@ -123,7 +124,7 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
       if (now >= total) {
         once('end', () => {
           bell();
-          say('Time! Workout complete. Amazing job. You slayed it!');
+          cue(['done'], 'Time! Workout complete. Amazing job. You slayed it!');
           setCombo(null);
           stoppedAt.current = total;
           setFinished('done');
@@ -139,30 +140,30 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
         [3, 2, 1].forEach((n) => { if (left <= n) once(`rb${n}`, () => beep(false)); });
       }
       if (seg.kind === 'rest') {
-        once(`in${i}`, () => { bell(); setCombo(null); setBurst(false); say(`Time! Rest 30 seconds. ${REST_LINES[(seg.round - 2) % REST_LINES.length]}`); });
-        if (left <= 6) once(`r5${i}`, () => say(lastRound ? 'Get ready. Last round!' : `Get ready. Round ${seg.round}.`));
+        once(`in${i}`, () => { bell(); setCombo(null); setBurst(false); const n = (seg.round - 2) % REST_LINES.length; cue(['rest', `rest${n + 1}` as ClipKey], `Time! Rest 30 seconds. ${REST_LINES[n]}`, { gap: 0.4 }); });
+        if (left <= 6) once(`r5${i}`, () => cue(lastRound ? ['getReady', 'lastRound'] : ['getReady', `round${seg.round}` as ClipKey], lastRound ? 'Get ready. Last round!' : `Get ready. Round ${seg.round}.`, { gap: 0.25 }));
         [3, 2, 1].forEach((n) => { if (left <= n) once(`b${n}-${i}`, () => beep(false)); });
       }
       if (seg.kind === 'work') {
         once(`in${i}`, () => {
           bell();
-          say(lastRound ? `Last round! Round ${seg.round}. Go!` : `Round ${seg.round} of ${rounds}. Go!`);
+          cue(lastRound ? ['lastRound', 'go'] : [`round${seg.round}` as ClipKey, 'go'], lastRound ? 'Last round! Go!' : `Round ${seg.round}. Go!`, { gap: 0.2 });
           e.nextComboAt = seg.start + 2.4;
         });
         // Cardio speed bursts in every other round (not in the warm-up).
         const burstRound = prefs.focus === 'cardio' && !warmup && seg.round % 2 === 0;
         const into = now - seg.start;
         if (burstRound && into >= 28 && into < 30) {
-          once(`burst${i}`, () => { say('Speed punches! 1, 2, 1, 2. Go go go!'); setBurst(true); setCombo(null); e.burstUntil = seg.start + 40; });
+          once(`burst${i}`, () => { cue(['speed'], 'Speed punches! 1, 2, 1, 2. Go go go!'); setBurst(true); setCombo(null); e.burstUntil = seg.start + 40; });
         }
         if (e.burstUntil && now >= e.burstUntil) {
           e.burstUntil = 0; setBurst(false);
-          say('Stop. Back to combos.');
+          cue(['stop'], 'Stop. Back to combos.');
           e.nextComboAt = now + 2;
         }
         if (left <= 10) {
           once(`w10${i}`, () => {
-            say(lastRound ? 'Last 10 seconds! Empty the tank!' : '10 seconds! Keep going!');
+            cue([lastRound ? 'lastTen' : 'ten'], lastRound ? 'Last 10 seconds! Empty the tank!' : '10 seconds! Keep going!');
             e.nextComboAt = Math.max(e.nextComboAt, now + 2.6);
           });
         }
@@ -170,7 +171,7 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
           const c = pickCombo(prefs.focus, { warmup, round: seg.round, rounds, last: e.last }, Math.random);
           e.last = c;
           setCombo(c);
-          say(speakCombo(c), { rate: 1.1 });
+          cue(comboClips(c), speakCombo(c));
           e.nextComboAt = now + comboGapSec(c, prefs.pace, prefs.focus);
         }
       }
@@ -185,19 +186,18 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
       e.pausedAt = 0;
       setPaused(false);
       e.nextComboAt = elapsed() + 1.5;
-      say('Back to it!');
+      cue(['resume'], 'Back to it!');
       void keepAwake(true);
     } else {
       e.pausedAt = Date.now();
       setPaused(true);
-      hush();
-      say('Paused.');
+      cue(['paused'], 'Paused.');
     }
   };
 
   const askStop = () => {
     const e = eng.current;
-    if (!e.pausedAt) { e.pausedAt = Date.now(); setPaused(true); hush(); }
+    if (!e.pausedAt) { e.pausedAt = Date.now(); setPaused(true); silence(); }
     setStopAsk(true);
   };
   const keepGoing = () => { setStopAsk(false); togglePause(); };
@@ -241,7 +241,7 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
         <Sheet title="End this workout?" onClose={keepGoing}>
           <div className="stack">
             <button className="btn primary block" onClick={keepGoing}>Keep going</button>
-            <button className="btn block" onClick={() => { stoppedAt.current = elapsed(); setStopAsk(false); setFinished('early'); hush(); void keepAwake(false); }}>Stop now</button>
+            <button className="btn block" onClick={() => { stoppedAt.current = elapsed(); setStopAsk(false); setFinished('early'); silence(); void keepAwake(false); }}>Stop now</button>
           </div>
         </Sheet>
       )}

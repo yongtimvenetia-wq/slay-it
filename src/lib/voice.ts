@@ -1,5 +1,13 @@
-// Spoken callouts and bell sounds for guided boxing. Uses the phone's built-in
-// voice (free, no setup) and the Web Audio API for beeps.
+// Spoken callouts and bell sounds for guided boxing. Callouts are recorded
+// clips (public/voice) played through Web Audio, the same way as the beeps,
+// because the phone's own speaking voice doesn't reach Bluetooth headphones on
+// some Android phones. The built-in voice is only a fallback.
+import CLIPS from './voice-clips.json';
+
+export type ClipKey = keyof typeof CLIPS;
+const buffers = new Map<string, AudioBuffer>();
+let loading: Promise<void> | null = null;
+let playing: AudioBufferSourceNode[] = [];
 
 let voice: SpeechSynthesisVoice | null = null;
 let ctx: AudioContext | null = null;
@@ -20,6 +28,7 @@ export function unlockAudio() {
     if (!ctx && AC) ctx = new AC();
     void ctx?.resume();
   } catch { /* no audio */ }
+  void loadClips();
   if (canSpeak()) {
     voice = pickVoice();
     speechSynthesis.onvoiceschanged = () => { voice = pickVoice(); };
@@ -69,3 +78,50 @@ export async function keepAwake(on: boolean) {
   } catch { lock = null; }
 }
 export function wakeLockLost() { lock = null; }
+
+/** Fetch and decode every clip once. Safe to call many times. */
+export function loadClips(): Promise<void> {
+  if (loading) return loading;
+  if (!ctx) return Promise.resolve();
+  const c = ctx;
+  loading = Promise.all(Object.keys(CLIPS).map(async (k) => {
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}voice/${k}.mp3`);
+      buffers.set(k, await c.decodeAudioData(await res.arrayBuffer()));
+    } catch { /* falls back to the phone voice */ }
+  })).then(() => undefined);
+  return loading;
+}
+
+export const clipsReady = () => buffers.size >= Object.keys(CLIPS).length;
+
+function stopClips() {
+  for (const p of playing) { try { p.stop(); } catch { /* already done */ } }
+  playing = [];
+}
+
+/**
+ * Say a callout from recorded clips, one after another with a short gap.
+ * If any clip is missing, the phone's voice says `fallback` instead.
+ * Returns roughly how long it takes, in seconds.
+ */
+export function cue(keys: ClipKey[], fallback: string, opts: { gap?: number; interrupt?: boolean } = {}): number {
+  const bufs = keys.map((k) => buffers.get(k));
+  if (!ctx || bufs.some((b) => !b)) { say(fallback, { interrupt: opts.interrupt }); return 0.4 * fallback.split(/\s+/).length; }
+  if (opts.interrupt !== false) { stopClips(); hush(); }
+  void ctx.resume();
+  const gap = opts.gap ?? 0.12;
+  let t = ctx.currentTime + 0.03;
+  for (const b of bufs as AudioBuffer[]) {
+    const src = ctx.createBufferSource();
+    src.buffer = b;
+    src.connect(ctx.destination);
+    src.start(t);
+    src.onended = () => { playing = playing.filter((p) => p !== src); };
+    playing.push(src);
+    t += b.duration + gap;
+  }
+  return t - ctx.currentTime;
+}
+
+export function silence() { stopClips(); hush(); }

@@ -26,7 +26,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,mp3}'],
         // The text reader for Scan machine is large, so it is not downloaded
         // up front. It is cached the first time you scan, then works offline.
         globIgnores: ['ocr/**'],
