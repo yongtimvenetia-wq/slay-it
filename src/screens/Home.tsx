@@ -55,7 +55,7 @@ export function HomeScreen() {
           <button className="btn primary block big-btn home-boxing" onClick={() => nav.go({ name: 'boxing' })}>
             <GloveIcon size={32} /> Guided boxing
           </button>
-          <button className="btn block big-btn" onClick={() => go({})}>Start a gym workout</button>
+          <button className="btn block big-btn" onClick={() => go({})}>Start a workout</button>
         </div>
       )}
 
