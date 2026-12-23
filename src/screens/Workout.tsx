@@ -334,7 +334,6 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
                 <div className="row wrap mt">
                   <button className="btn sm grow" onClick={() => addSet(false)}>+ Set</button>
                   <button className="btn sm grow" onClick={sameAsLast} disabled={!entry.sets.some((s) => !s.warmup && isLogged(s))}>Same as last set</button>
-                  <button className="btn sm" onClick={() => addSet(true)}>+ Warm-up</button>
                 </div>
               </div>
             )}
