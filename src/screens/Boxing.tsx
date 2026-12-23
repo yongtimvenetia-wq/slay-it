@@ -3,7 +3,7 @@ import { useNav } from '../lib/hooks';
 import { Sheet, Stepper } from '../components/ui';
 import { logBoxing } from '../lib/actions';
 import {
-  FOCUSES, LENGTHS, PACES, REST_SEC, WORK_SEC, buildSegments, comboGapSec, moveLabel, moveName, pickCombo,
+  FOCUSES, LENGTHS, PACES, READY_SEC, REST_SEC, WORK_SEC, buildSegments, comboGapSec, moveLabel, moveName, pickCombo,
   comboClips, roundsDone, roundsFor, segmentAt, speakCombo, totalSec, workSecDone, type Focus, type Move, type Pace,
 } from '../lib/boxing';
 import { beep, bell, cue, keepAwake, loadClips, silence, unlockAudio, wakeLockLost, type ClipKey } from '../lib/voice';
@@ -208,6 +208,30 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
   const pct = Math.min(100, (t / total) * 100);
   const phase = finished ? 'Done' : !seg ? '' : seg.kind === 'ready' ? 'Get ready' : seg.kind === 'rest' ? 'Rest' : `Round ${seg.round} of ${rounds}`;
 
+  if (finished) {
+    const e = eng.current;
+    const activeMs = Math.max(0, (e.pausedAt || Date.now()) - e.startWall - e.pausedTotal - READY_SEC * 1000);
+    return (
+      <FinishView
+        early={finished === 'early'}
+        rounds={rounds}
+        doneRounds={finished === 'done' ? rounds : partialRounds(segs, stoppedAt.current)}
+        activeMs={finished === 'done' ? (total - READY_SEC) * 1000 : activeMs}
+        focusLabel={focusLabel}
+        onSave={async (n) => {
+          const endedAt = Date.now();
+          const complete = n >= rounds;
+          const note = `Guided boxing · ${focusLabel} · ${prefs.minutes} min · ${PACES.find((p) => p.v === prefs.pace)!.label} pace${complete ? '' : ' · stopped early'}`;
+          const r = await logBoxing({ startedAt: endedAt - Math.max(activeMs, 60000), endedAt, rounds: n, workSec: WORK_SEC, restSec: REST_SEC, note });
+          return { workoutId: r.workout.id, addedToActive: r.addedToActive };
+        }}
+        onDone={() => { onExit(); nav.go({ name: 'home' }); }}
+        onOpen={(id, active) => { onExit(); nav.go(active ? { name: 'workout', id } : { name: 'summary', id }); }}
+        onDiscard={() => { onExit(); }}
+      />
+    );
+  }
+
   return (
     <div className="stack box-player">
       <div className="row between">
@@ -246,24 +270,6 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
         </Sheet>
       )}
 
-      {finished && (
-        <FinishSheet
-          early={finished === 'early'}
-          rounds={rounds}
-          doneRounds={finished === 'done' ? rounds : partialRounds(segs, stoppedAt.current)}
-          onLog={async (n, complete) => {
-            const endedAt = Date.now();
-            const e = eng.current;
-            const activeMs = (e.pausedAt || endedAt) - e.startWall - e.pausedTotal;
-            const note = `Guided boxing · ${focusLabel} · ${prefs.minutes} min · ${PACES.find((p) => p.v === prefs.pace)!.label} pace${complete ? '' : ' · stopped early'}`;
-            const r = await logBoxing({ startedAt: endedAt - Math.max(activeMs, 60000), endedAt, rounds: n, workSec: WORK_SEC, restSec: REST_SEC, note });
-            nav.toast(complete ? 'Workout logged. You slayed it! 💜' : 'Saved what you did. Nice work! 💜');
-            onExit();
-            nav.go(r.addedToActive ? { name: 'workout', id: r.workout.id } : { name: 'summary', id: r.workout.id });
-          }}
-          onDiscard={() => { onExit(); }}
-        />
-      )}
     </div>
   );
 }
@@ -274,31 +280,51 @@ function partialRounds(segs: ReturnType<typeof buildSegments>, t: number) {
   return full + (workSecDone(segs, t) - full * WORK_SEC >= 30 ? 1 : 0);
 }
 
-function FinishSheet({ early, rounds, doneRounds, onLog, onDiscard }: {
-  early: boolean; rounds: number; doneRounds: number; onLog: (rounds: number, complete: boolean) => void; onDiscard: () => void;
+function FinishView({ early, rounds, doneRounds, activeMs, focusLabel, onSave, onDone, onOpen, onDiscard }: {
+  early: boolean; rounds: number; doneRounds: number; activeMs: number; focusLabel: string;
+  onSave: (rounds: number) => Promise<{ workoutId: string; addedToActive: boolean }>;
+  onDone: () => void; onOpen: (id: string, active: boolean) => void; onDiscard: () => void;
 }) {
-  const [partial, setPartial] = useState(early);
   const [n, setN] = useState<number | undefined>(doneRounds);
   const [busy, setBusy] = useState(false);
-  const log = (r: number, complete: boolean) => { if (busy) return; setBusy(true); onLog(r, complete); };
+  const [saved, setSaved] = useState<null | { workoutId: string; addedToActive: boolean }>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const count = Math.min(n ?? 0, rounds);
+
+  if (saved) {
+    return (
+      <div className="stack box-finish">
+        <div className="box-done-icon good">✓</div>
+        <h1 className="center">Saved!</h1>
+        <p className="center muted">Your {count} round{count === 1 ? '' : 's'} of boxing {saved.addedToActive ? "went into today's workout" : 'went into your History'}. You slayed it! 💜</p>
+        <button className="btn primary block big-btn" onClick={onDone}>Done</button>
+        <button className="btn block" onClick={() => onOpen(saved.workoutId, saved.addedToActive)}>{saved.addedToActive ? 'Back to my workout' : 'See it in History'}</button>
+      </div>
+    );
+  }
+
   return (
-    <Sheet onClose={() => {}}>
-      <h2 className="mb">{partial ? 'Save the part you did?' : 'Did you complete the workout?'}</h2>
-      {!partial ? (
-        <div className="stack">
-          <p className="small muted">{rounds} rounds of boxing. Tap Yes and it goes in your workout log.</p>
-          <button className="btn primary block big-btn" disabled={busy} onClick={() => log(rounds, true)}>Yes, I completed it! 💪</button>
-          <button className="btn block" onClick={() => setPartial(true)}>I didn't finish all of it</button>
-          <button className="btn ghost block danger" onClick={onDiscard}>Don't log this</button>
-        </div>
-      ) : (
-        <div className="stack">
-          <p className="small muted">How many rounds did you get through? Every round counts.</p>
-          <Stepper value={n} onChange={setN} label="rounds" min={0} />
-          <button className="btn primary block" disabled={busy || !n} onClick={() => log(Math.min(n ?? 0, rounds), (n ?? 0) >= rounds)}>Save {n ?? 0} round{n === 1 ? '' : 's'}</button>
-          <button className="btn ghost block danger" onClick={onDiscard}>Don't save</button>
-        </div>
-      )}
-    </Sheet>
+    <div className="stack box-finish">
+      <div className="box-done-icon">{early ? '💪' : '🎉'}</div>
+      <h1 className="center">{early ? 'Good effort!' : 'Workout complete!'}</h1>
+      <p className="center muted">{early ? 'You stopped early. Every round counts, so save what you did.' : 'Nice work. Save it to your workout history.'}</p>
+
+      <div className="box-stats">
+        <div className="card center"><div className="label">Time</div><div className="box-stat">{fmtClock(activeMs)}</div></div>
+        <div className="card center"><div className="label">Focus</div><div className="box-stat sm">{focusLabel}</div></div>
+      </div>
+
+      <div className="card stack">
+        <div className="label">Rounds you finished</div>
+        <Stepper value={n} onChange={(v) => setN(v === undefined ? v : Math.min(v, rounds))} label={`of ${rounds} rounds`} min={0} />
+      </div>
+
+      <button className="btn primary block big-btn" disabled={busy || !count} onClick={async () => { setBusy(true); setSaved(await onSave(count)); }}>
+        {busy ? 'Saving…' : 'Save workout'}
+      </button>
+      {confirmDiscard
+        ? <button className="btn block danger" onClick={onDiscard}>Tap again to delete this session</button>
+        : <button className="btn ghost block danger" onClick={() => setConfirmDiscard(true)}>Don't save</button>}
+    </div>
   );
 }

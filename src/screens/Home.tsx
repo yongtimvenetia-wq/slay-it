@@ -63,12 +63,14 @@ export function HomeScreen() {
         </div>
       ) : (
         <div className="col">
-          <button className="btn primary block big-btn" onClick={() => go({})}>Start workout</button>
+          <button className="btn primary block big-btn home-boxing" onClick={() => nav.go({ name: 'boxing' })}>
+            <span>🥊 Guided boxing</span><span className="tiny">The voice calls combos for you</span>
+          </button>
+          <button className="btn block big-btn" onClick={() => go({})}>Start a gym workout</button>
           <div className="row">
             <button className="btn grow" onClick={() => setSheet('routine')}>Repeat a routine</button>
             <button className="btn grow" onClick={() => setSheet('copy')}>Copy a past session</button>
           </div>
-          <button className="btn block" onClick={() => nav.go({ name: 'boxing' })}>🥊 Guided boxing</button>
           <button className="btn ghost block sm" onClick={() => setSheet('backdate')}>Log a workout I forgot</button>
         </div>
       )}
