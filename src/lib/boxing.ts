@@ -74,40 +74,94 @@ export function workSecDone(segs: Segment[], t: number): number {
 // ---------- Combos ----------
 // Defense moves are said in full so you always know which way to go.
 
-const C = (s: string): Move[] => s.split(' ').map((x) => (/^\d$/.test(x) ? (Number(x) as Move) : (x as Move)));
+// Combos are built fresh each time from simple boxing rules, so no two
+// workouts are the same: punches mostly alternate lead and rear hands, slips
+// and rolls set up a punch from the loaded side, and combos grow longer as
+// the workout goes on.
 
-const BASIC = ['1', '1 1', '1 2', '2', '1 2 1', '1 1 2', '3', '1 2 3'].map(C);
-const LISTS: Record<Focus, Move[][]> = {
-  cardio: ['1 2', '1 2 3', '1 1 2', '1 2 1 2', '2 3 2', '3 4', '1 2 3 2', '5 6', '1 2 5 6', '1 2 3 4', '1 6 3 2', '1 1 2 3'].map(C),
-  technique: ['1 2 3 2', '1 2 SL', '1 2 SR 2', '1 2 3 RR', 'SL 3 2', '1 6 3 2', '1 2 5 2', '3 2 3', '1 1 2 3 2', '2 3 2 RL 2', '1 2 3 4 5 6', 'SR 2 3 2'].map(C),
-  power: ['2', '3', '1 2', '2 3', '3 2', '6 3', '2 3 2', '5 2', '1 6', '3 3', '2 5 2', '1 2 3'].map(C),
-  defense: ['1 2 SL', '1 2 SR', 'SL SR 1 2', '1 D 1 2', '1 2 3 RR', 'RL 3 2', '2 RR 2 3', 'SR 2 3', 'D 3 2', '1 2 SL 2', 'RL RR 1 2', '1 SR 2 SL 3'].map(C),
+type Punch = 1 | 2 | 3 | 4 | 5 | 6;
+type Defense = 'SL' | 'SR' | 'RL' | 'RR' | 'D';
+const isLead = (p: Punch) => p % 2 === 1;
+
+// How likely each punch is for each focus.
+const PUNCH_WEIGHTS: Record<Focus, Record<Punch, number>> = {
+  cardio: { 1: 5, 2: 5, 3: 3, 4: 2, 5: 1, 6: 1 },
+  technique: { 1: 4, 2: 4, 3: 3, 4: 2, 5: 2, 6: 2 },
+  power: { 1: 2, 2: 5, 3: 4, 4: 3, 5: 2, 6: 3 },
+  defense: { 1: 4, 2: 4, 3: 3, 4: 2, 5: 1, 6: 1 },
 };
+// Chance that a step is a slip, roll or duck instead of a punch.
+const DEFENSE_CHANCE: Record<Focus, number> = { cardio: 0.04, technique: 0.12, power: 0.04, defense: 0.32 };
+// After a defensive move, the punch that naturally follows.
+const AFTER_DEFENSE: Record<Defense, Punch[]> = {
+  SL: [3, 2, 5], SR: [2, 1, 6], RL: [3, 4], RR: [4, 3], D: [3, 4, 5, 6],
+};
+const DEFENSES: Defense[] = ['SL', 'SR', 'RL', 'RR', 'D'];
 
-const hasDefense = (c: Move[]) => c.some((m) => typeof m === 'string');
+function weighted<T>(items: [T, number][], rand: () => number): T {
+  const total = items.reduce((a, [, w]) => a + w, 0);
+  let r = rand() * total;
+  for (const [v, w] of items) { r -= w; if (r <= 0) return v; }
+  return items[items.length - 1][0];
+}
+
+/** Shortest and longest combo for this point in the workout. */
+export function comboLength(focus: Focus, opts: { warmup: boolean; round: number; rounds: number }): [number, number] {
+  const p = opts.rounds <= 1 ? 1 : (opts.round - 1) / (opts.rounds - 1);
+  let [lo, hi] = p < 0.34 ? [2, 4] : p < 0.67 ? [3, 5] : [4, 6];
+  if (opts.warmup) { lo = Math.min(lo, 3); hi = Math.min(hi, 5); }
+  if (focus === 'technique' && p >= 0.67 && !opts.warmup) hi = 7;
+  if (focus === 'power') { lo = Math.max(2, lo - 1); hi = Math.max(3, hi - 1); }
+  return [lo, hi];
+}
+
+function buildCombo(focus: Focus, len: number, allowDefense: boolean, rand: () => number): Move[] {
+  const out: Move[] = [];
+  let prev: Move | undefined;
+  for (let i = 0; i < len; i++) {
+    const last = i === len - 1;
+    // A slip or roll can come anywhere except twice in a row, and can end a combo.
+    if (allowDefense && typeof prev !== 'string' && i > 0 && rand() < DEFENSE_CHANCE[focus] * (last ? 1.5 : 1)) {
+      const d = DEFENSES[Math.floor(rand() * DEFENSES.length)];
+      out.push(d); prev = d; continue;
+    }
+    let options: [Punch, number][];
+    if (typeof prev === 'string') {
+      options = AFTER_DEFENSE[prev].map((p, j) => [p, 3 - j * 0.8]);
+    } else if (prev === undefined) {
+      // Most combos open with the jab.
+      options = ([1, 2, 3, 5] as Punch[]).map((p) => [p, p === 1 ? 7 : PUNCH_WEIGHTS[focus][p]]);
+    } else {
+      // Mostly switch hands. A double jab is fine; other repeats are rare.
+      options = ([1, 2, 3, 4, 5, 6] as Punch[]).map((p) => {
+        let w = PUNCH_WEIGHTS[focus][p];
+        if (isLead(p) === isLead(prev as Punch)) w *= p === 1 && prev === 1 && i === 1 ? 0.6 : 0.12;
+        return [p, w];
+      });
+    }
+    const pick = weighted(options, rand);
+    out.push(pick); prev = pick;
+  }
+  return out;
+}
 
 /**
- * Pick the next combo. Warm-ups stay simple. Combos get a bit longer as the
- * rounds go on. Outside Defense focus, slips and rolls come up only now and then.
+ * Make the next combo. Every call builds a new one, so workouts change each
+ * time. Combos start short and get longer as the rounds go on. Outside Defense
+ * focus, slips and rolls come up only now and then.
  */
 export function pickCombo(focus: Focus, opts: { warmup: boolean; round: number; rounds: number; last?: Move[] }, rand: () => number = Math.random): Move[] {
-  let pool = opts.warmup ? [...(focus === 'defense' ? BASIC.slice(2, 5) : BASIC), ...LISTS[focus].filter((c) => c.length <= 3 && (!hasDefense(c) || focus === 'defense'))] : LISTS[focus];
-  if (!opts.warmup) {
-    // Unlock longer combos as the workout goes on.
-    const progress = opts.rounds <= 1 ? 1 : (opts.round - 1) / (opts.rounds - 1);
-    const maxLen = 3 + Math.round(progress * 3);
-    pool = pool.filter((c) => c.length <= maxLen);
+  const [lo, hi] = comboLength(focus, opts);
+  const allowDefense = !opts.warmup || focus === 'defense';
+  let c: Move[] = [1, 2];
+  for (let tries = 0; tries < 6; tries++) {
+    // Now and then, throw in an extra-long combo to keep things interesting.
+    const long = opts.round > 1 && rand() < 0.15;
+    const len = long ? Math.min(hi + 1, 7) : lo + Math.floor(rand() * (hi - lo + 1));
+    c = buildCombo(focus, len, allowDefense, rand);
+    if (!opts.last || c.join(' ') !== opts.last.join(' ')) break;
   }
-  if (focus !== 'defense' && focus !== 'technique' && !opts.warmup) {
-    // Keep defense rare outside Defense and Technique.
-    if (rand() > 0.15) pool = pool.filter((c) => !hasDefense(c));
-  }
-  if (opts.last) {
-    const key = opts.last.join(' ');
-    const others = pool.filter((c) => c.join(' ') !== key);
-    if (others.length) pool = others;
-  }
-  return pool[Math.floor(rand() * pool.length)] ?? [1, 2];
+  return c;
 }
 
 const NAMES: Record<string, string> = {

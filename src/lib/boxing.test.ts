@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSegments, comboGapSec, pickCombo, roundsDone, roundsFor, segmentAt, speakCombo, totalSec, workSecDone } from './boxing';
+import { buildSegments, comboGapSec, comboLength, pickCombo, roundsDone, roundsFor, segmentAt, speakCombo, totalSec, workSecDone } from './boxing';
 
 describe('guided boxing', () => {
   it('fits 1 min on / 30 s off rounds to each length', () => {
@@ -21,16 +21,38 @@ describe('guided boxing', () => {
   it('says punches by number and defense moves in full', () => {
     expect(speakCombo([1, 2, 3, 'SL', 'RR'])).toBe('1, 2, 3, slip left, roll right');
   });
-  it('keeps warm-ups short and avoids repeating the same combo', () => {
-    let r = 0.1;
-    const rand = () => { r = (r * 9301 + 0.49297) % 1; return r; };
-    for (let i = 0; i < 200; i++) {
-      const c = pickCombo('cardio', { warmup: true, round: 1, rounds: 4 }, rand);
-      expect(c.length).toBeLessThanOrEqual(3);
-      expect(c.some((m) => typeof m === 'string')).toBe(false);
+  it('starts shorter and builds to longer combos, with long ones mixed in', () => {
+    const lens = (round: number, rounds = 5, focus: 'cardio' | 'technique' | 'power' | 'defense' = 'cardio') =>
+      Array.from({ length: 400 }, () => pickCombo(focus, { warmup: false, round, rounds }).length);
+    const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    expect(Math.min(...lens(1))).toBeGreaterThanOrEqual(2);
+    expect(Math.max(...lens(1))).toBeLessThanOrEqual(4);
+    expect(Math.min(...lens(5))).toBeGreaterThanOrEqual(4);
+    expect(Math.max(...lens(5))).toBe(7);
+    expect(avg(lens(5))).toBeGreaterThan(avg(lens(3)));
+    expect(avg(lens(3))).toBeGreaterThan(avg(lens(1)));
+    expect(lens(3).filter((n) => n >= 4).length).toBeGreaterThan(100);
+  });
+  it('makes different combos every time', () => {
+    const seen = new Set(Array.from({ length: 200 }, () => pickCombo('cardio', { warmup: false, round: 4, rounds: 5 }).join(' ')));
+    expect(seen.size).toBeGreaterThan(60);
+    const last = pickCombo('power', { warmup: false, round: 2, rounds: 5 });
+    for (let i = 0; i < 50; i++) expect(pickCombo('power', { warmup: false, round: 2, rounds: 5, last }).join()).not.toBe(last.join());
+  });
+  it('keeps defense rare outside Defense focus, and none in a cardio warm-up', () => {
+    const share = (focus: 'cardio' | 'defense') => {
+      const cs = Array.from({ length: 500 }, () => pickCombo(focus, { warmup: false, round: 3, rounds: 5 }));
+      return cs.filter((c) => c.some((m) => typeof m === 'string')).length / cs.length;
+    };
+    expect(share('cardio')).toBeLessThan(0.25);
+    expect(share('defense')).toBeGreaterThan(0.5);
+    for (let i = 0; i < 200; i++) expect(pickCombo('cardio', { warmup: true, round: 1, rounds: 4 }).some((m) => typeof m === 'string')).toBe(false);
+  });
+  it('never puts two defensive moves in a row', () => {
+    for (let i = 0; i < 500; i++) {
+      const c = pickCombo('defense', { warmup: false, round: 5, rounds: 5 });
+      for (let j = 1; j < c.length; j++) expect(typeof c[j] === 'string' && typeof c[j - 1] === 'string').toBe(false);
     }
-    const last = pickCombo('power', { warmup: false, round: 2, rounds: 5 }, rand);
-    for (let i = 0; i < 50; i++) expect(pickCombo('power', { warmup: false, round: 2, rounds: 5, last }, rand).join()).not.toBe(last.join());
   });
   it('easy pace calls a short combo about every 4 to 5 seconds', () => {
     const g = comboGapSec([1, 2], 'easy', 'cardio');
