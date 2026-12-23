@@ -170,7 +170,9 @@ const NAMES: Record<string, string> = {
 };
 
 export const moveName = (m: Move) => NAMES[String(m)];
-export const moveLabel = (m: Move) => (typeof m === 'number' ? String(m) : NAMES[m]);
+const SHORT: Record<string, string> = { SL: 'Slip ←', SR: 'Slip →', RL: 'Roll ←', RR: 'Roll →', D: 'Duck ↓' };
+/** Short on-screen label, so every combo tile can be the same size. */
+export const moveLabel = (m: Move) => (typeof m === 'number' ? String(m) : SHORT[m]);
 
 /** What the voice says: punches by number, defense in full, e.g. "1, 2, 3, slip left". */
 export function speakCombo(c: Move[]): string {
