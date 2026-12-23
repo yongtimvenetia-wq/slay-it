@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid } from '../lib/db';
 import { useData, useDbKey, useNav, useNow } from '../lib/hooks';
-import { finishWorkout, newEntry, saveExercise, saveWorkout } from '../lib/actions';
+import { BOXING_ID, finishWorkout, newEntry, saveExercise, saveWorkout } from '../lib/actions';
 import {
   cardioSummary, compareAssisted, compareSide, daysAgoLabel, describeEntry, findLastSession,
   fmtClock, fmtWeight, isPaused, isStale, personalBests, sideDone, suggestTarget, workoutDurationMs, workingSets,
@@ -126,7 +126,7 @@ export function WorkoutScreen({ id }: { id: string }) {
         </div>
       )}
       <button className="btn primary block big-btn mt" onClick={() => setAdding(true)}>+ Add exercise</button>
-      {adding && <AddExerciseSheet onClose={() => setAdding(false)} onPick={addExercise} />}
+      {adding && <AddExerciseSheet onClose={() => setAdding(false)} onPick={addExercise} onGuidedBoxing={() => { setAdding(false); nav.go({ name: 'boxing' }); }} />}
     </div>
   );
 }
@@ -264,6 +264,9 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
       </div>
       {open && (
         <div className="ex-body stack">
+          {ex.id === BOXING_ID && (
+            <button className="btn primary block" onClick={() => nav.go({ name: 'boxing' })}>🥊 Start guided boxing</button>
+          )}
           {/* Last time */}
           {ex.type === 'single' ? (
             <div className="info">

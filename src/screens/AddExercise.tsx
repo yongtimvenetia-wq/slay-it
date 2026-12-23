@@ -4,16 +4,19 @@ import { Chips, SearchInput, Sheet } from '../components/ui';
 import type { Exercise } from '../lib/types';
 import { MUSCLES } from '../lib/seed';
 import { ExerciseForm } from './Exercises';
-import { saveExercise } from '../lib/actions';
+import { BOXING_ID, saveExercise } from '../lib/actions';
 import { ScanMachine } from './ScanMachine';
 
-export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onPick: (e: Exercise) => void }) {
+export function AddExerciseSheet({ onClose, onPick, onGuidedBoxing }: { onClose: () => void; onPick: (e: Exercise) => void; onGuidedBoxing?: () => void }) {
   const { exercises, workouts } = useData();
   const [q, setQ] = useState('');
   const [tab, setTab] = useState<'top' | 'recent' | 'muscle' | 'all'>('top');
   const [muscle, setMuscle] = useState<string>('Glutes');
   const [creating, setCreating] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [boxing, setBoxing] = useState<Exercise | null>(null);
+  // Picking the boxing bag asks whether you want the voice-guided workout.
+  const pick = (e: Exercise) => { if (onGuidedBoxing && e.id === BOXING_ID) setBoxing(e); else onPick(e); };
 
   const recentIds = useMemo(() => {
     const ids: string[] = [];
@@ -48,10 +51,25 @@ export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onP
     );
   }
 
+  if (boxing && onGuidedBoxing) {
+    return (
+      <Sheet title="Boxing" onClose={() => setBoxing(null)}>
+        <div className="stack">
+          <button className="btn primary block big-btn box-choice" onClick={onGuidedBoxing}>
+            <span>🥊 Guided boxing</span><span className="tiny">The voice calls combos and keeps time. Saves here when you finish.</span>
+          </button>
+          <button className="btn block box-choice" onClick={() => onPick(boxing)}>
+            <span>Just log rounds</span><span className="tiny muted">Type in rounds you already did.</span>
+          </button>
+        </div>
+      </Sheet>
+    );
+  }
+
   if (scanning) {
     return (
       <Sheet title="Scan machine" onClose={() => setScanning(false)}>
-        <ScanMachine onPick={onPick} onSearch={() => setScanning(false)} onCreate={() => { setScanning(false); setCreating(true); }} />
+        <ScanMachine onPick={pick} onSearch={() => setScanning(false)} onCreate={() => { setScanning(false); setCreating(true); }} />
       </Sheet>
     );
   }
@@ -62,6 +80,7 @@ export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onP
         <SearchInput value={q} onChange={setQ} placeholder="Search by name, muscle or machine" />
         {!q && (
           <>
+            {onGuidedBoxing && <button className="btn block box-cta" onClick={onGuidedBoxing}>🥊 Guided boxing</button>}
             <div className="row">
               <button className="btn sm grow" onClick={() => setScanning(true)}>📷 Scan machine</button>
               <button className="btn sm grow" onClick={() => setCreating(true)}>+ Custom exercise</button>
@@ -75,8 +94,8 @@ export function AddExerciseSheet({ onClose, onPick }: { onClose: () => void; onP
     }>
       <div>
         {tab === 'muscle' && muscle === 'Cardio' && !q
-          ? visible.filter((e) => e.type === 'cardio' || e.type === 'rounds').map((e) => <Item key={e.id} e={e} onPick={onPick} />)
-          : list.map((e) => <Item key={e.id} e={e} onPick={onPick} />)}
+          ? visible.filter((e) => e.type === 'cardio' || e.type === 'rounds').map((e) => <Item key={e.id} e={e} onPick={pick} />)
+          : list.map((e) => <Item key={e.id} e={e} onPick={pick} />)}
         {!list.length && <p className="muted small mt">Nothing here yet. {q && <a onClick={() => setCreating(true)} style={{ cursor: 'pointer' }}>Create “{q}”</a>}</p>}
       </div>
     </Sheet>

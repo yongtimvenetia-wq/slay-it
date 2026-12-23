@@ -181,7 +181,13 @@ export async function logBoxing(p: { startedAt: number; endedAt: number; rounds:
   const entry: WorkoutEntry = { id: uid(), exerciseId: BOXING_ID, sets: [set], note: p.note };
   const active = await activeWorkout();
   if (active) {
-    const saved = await saveWorkout({ ...active, entries: [...active.entries, entry] });
+    // If you added "Boxing bag" first and then started guided boxing, fill that
+    // empty entry instead of adding a second one.
+    const empty = active.entries.findIndex((e) => e.exerciseId === BOXING_ID && !e.sets.some((x) => x.done));
+    const entries = [...active.entries];
+    if (empty >= 0) entries[empty] = { ...entries[empty], sets: [set], note: p.note };
+    else entries.push(entry);
+    const saved = await saveWorkout({ ...active, entries });
     return { workout: saved, addedToActive: true };
   }
   const w: Workout = {
