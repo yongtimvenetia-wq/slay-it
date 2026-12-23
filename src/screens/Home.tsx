@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GloveIcon } from '../components/GloveIcon';
 import { useData, useNav, useSync } from '../lib/hooks';
 import { startWorkout, saveRoutine } from '../lib/actions';
 import { fmtDuration, weekStats, workoutDurationMs } from '../lib/logic';
@@ -59,12 +60,12 @@ export function HomeScreen() {
           <button className="btn primary block big-btn" onClick={() => nav.go({ name: 'workout', id: active.id })}>
             Resume workout · {fmtDuration(workoutDurationMs(active))}
           </button>
-          <button className="btn block" onClick={() => nav.go({ name: 'boxing' })}>🥊 Guided boxing</button>
+          <button className="btn block" onClick={() => nav.go({ name: 'boxing' })}><GloveIcon size={22} /> Guided boxing</button>
         </div>
       ) : (
         <div className="col">
           <button className="btn primary block big-btn home-boxing" onClick={() => nav.go({ name: 'boxing' })}>
-            <span>🥊 Guided boxing</span><span className="tiny">The voice calls combos for you</span>
+            <GloveIcon size={32} /> Guided boxing
           </button>
           <button className="btn block big-btn" onClick={() => go({})}>Start a gym workout</button>
           <div className="row">

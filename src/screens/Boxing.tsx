@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { GloveIcon } from '../components/GloveIcon';
 import { useNav } from '../lib/hooks';
 import { Sheet, Stepper } from '../components/ui';
 import { logBoxing } from '../lib/actions';
 import {
-  FOCUSES, LENGTHS, PACES, READY_SEC, REST_SEC, WORK_SEC, buildSegments, comboGapSec, moveLabel, moveName, pickCombo,
+  FOCUSES, LENGTHS, PACES, READY_SEC, REST_SEC, WORK_SEC, buildSegments, comboGapSec, moveLabel, pickCombo,
   comboClips, roundsDone, roundsFor, segmentAt, speakCombo, totalSec, workSecDone, type Focus, type Move, type Pace,
 } from '../lib/boxing';
 import { beep, bell, cue, keepAwake, loadClips, silence, unlockAudio, wakeLockLost, type ClipKey } from '../lib/voice';
@@ -37,7 +38,7 @@ function BoxingSetup({ prefs, setPrefs, onStart }: { prefs: Prefs; setPrefs: (p:
       </div>
       <div>
         <div className="label">Guided boxing</div>
-        <h1>Let's hit the bag 🥊</h1>
+        <h1 className="row" style={{ gap: 10 }}><GloveIcon size={34} /> Let's hit the bag</h1>
         <p className="small muted mt">Put your headphones in. The app calls out combos and keeps time for you.</p>
       </div>
 
@@ -244,13 +245,12 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
 
       <div className={`box-stage ${seg?.kind ?? ''} ${paused ? 'paused' : ''}`}>
         <div className="box-phase">{paused && !finished ? 'Paused' : phase}</div>
-        <div className="box-clock">{finished ? '🥊' : fmtClock(left * 1000)}</div>
+        <div className="box-clock">{finished ? <GloveIcon size={84} /> : fmtClock(left * 1000)}</div>
         {seg?.kind === 'work' && !finished && (
           burst ? <div className="box-combo"><div className="box-moves">SPEED PUNCHES</div><div className="small muted">1, 2, 1, 2 as fast as you can</div></div>
           : combo ? (
             <div className="box-combo">
               <div className="box-moves">{combo.map((m, j) => <span key={j} className={typeof m === 'string' ? 'def' : ''}>{moveLabel(m)}</span>)}</div>
-              <div className="small muted">{combo.map(moveName).join(' · ')}</div>
             </div>
           ) : <div className="box-combo small muted">Get those hands up</div>
         )}

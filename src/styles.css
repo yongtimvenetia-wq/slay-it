@@ -169,9 +169,9 @@ svg.chart { width: 100%; height: 160px; display: block; }
 .box-stage.rest .box-phase { color: var(--good); }
 .box-clock { font-size: 84px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.03em; }
 .box-combo { min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
-.box-moves { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-size: 34px; font-weight: 800; }
-.box-moves span { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; min-width: 56px; }
-.box-moves span.def { font-size: 20px; display: flex; align-items: center; color: var(--warn); }
+.box-moves { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; font-size: 52px; font-weight: 800; line-height: 1.1; }
+.box-moves span { background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px; padding: 6px 16px; min-width: 72px; }
+.box-moves span.def { font-size: 26px; display: flex; align-items: center; color: var(--warn); }
 .chev { flex: none; width: 40px; height: 40px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; background: var(--lilac-soft); color: var(--lilac); }
 .btn .chev { width: auto; height: auto; background: none; }
 .box-cta { min-height: 60px; font-size: 17px; background: var(--lilac-soft); border-color: var(--lilac); color: var(--lilac); }
@@ -183,4 +183,4 @@ svg.chart { width: 100%; height: 160px; display: block; }
 .box-stats .card { padding: 12px 6px; }
 .box-stat { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .box-stat.sm { font-size: 16px; padding-top: 6px; }
-.home-boxing { flex-direction: column; gap: 2px; }
+.home-boxing { gap: 12px; font-size: 20px; }
