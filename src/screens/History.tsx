@@ -1,11 +1,15 @@
-import { Chevron } from '../components/ui';
+import { Chevron, Sheet } from '../components/ui';
+import { startWorkout } from '../lib/actions';
+import { toLocalInput } from './Workout';
 import { useState } from 'react';
 import { useData, useNav } from '../lib/hooks';
 import { dayKey, fmtDuration, muscleBreakdown, startOfWeek, workoutDurationMs } from '../lib/logic';
 
 export function HistoryScreen() {
-  const { workouts } = useData();
+  const { workouts, exMap } = useData();
   const nav = useNav();
+  const [backdating, setBackdating] = useState(false);
+  const [backdate, setBackdate] = useState(() => toLocalInput(Date.now() - 86400000));
   const [month, setMonth] = useState(() => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime(); });
   const finished = workouts.filter((w) => w.status === 'finished');
   const byDay: Record<string, typeof finished> = {};
@@ -32,7 +36,17 @@ export function HistoryScreen() {
 
   return (
     <div className="stack">
-      <h1>History</h1>
+      <div className="row between">
+        <h1>History</h1>
+        <button className="btn sm" onClick={() => setBackdating(true)}>+ Log a past workout</button>
+      </div>
+      {backdating && (
+        <Sheet title="Log a past workout" onClose={() => setBackdating(false)}>
+          <label className="f">When did it start?<input className="field" autoComplete="off" type="datetime-local" value={backdate} onChange={(e) => setBackdate(e.target.value)} /></label>
+          <button className="btn primary block mt" onClick={async () => { const w = await startWorkout({ at: new Date(backdate).getTime(), exercises: exMap }); setBackdating(false); nav.go({ name: 'workout', id: w.id }); }}>Start logging</button>
+          <p className="tiny muted mt">You can fix the end time on the summary when you finish.</p>
+        </Sheet>
+      )}
       <div className="card">
         <div className="row between mb">
           <button className="btn sm" aria-label="Previous month" onClick={() => shift(-1)}><Chevron dir="left" circle={false} /></button>
