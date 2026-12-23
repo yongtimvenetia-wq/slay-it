@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { GloveIcon } from '../components/GloveIcon';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid } from '../lib/db';
 import { useData, useDbKey, useNav, useNow } from '../lib/hooks';
@@ -265,7 +266,7 @@ function EntryCard({ w, entry, ex, open, onToggle, mutate, workouts, restSeconds
       {open && (
         <div className="ex-body stack">
           {ex.id === BOXING_ID && (
-            <button className="btn primary block" onClick={() => nav.go({ name: 'boxing' })}>🥊 Start guided boxing</button>
+            <button className="btn primary block" onClick={() => nav.go({ name: 'boxing' })}><GloveIcon size={22} /> Start guided boxing</button>
           )}
           {/* Last time */}
           {ex.type === 'single' ? (

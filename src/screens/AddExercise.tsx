@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { GloveIcon } from '../components/GloveIcon';
 import { useData } from '../lib/hooks';
 import { Chips, SearchInput, Sheet } from '../components/ui';
 import type { Exercise } from '../lib/types';
@@ -56,7 +57,7 @@ export function AddExerciseSheet({ onClose, onPick, onGuidedBoxing }: { onClose:
       <Sheet title="Boxing" onClose={() => setBoxing(null)}>
         <div className="stack">
           <button className="btn primary block big-btn box-choice" onClick={onGuidedBoxing}>
-            <span>🥊 Guided boxing</span><span className="tiny">The voice calls combos and keeps time. Saves here when you finish.</span>
+            <span className="row" style={{ gap: 8 }}><GloveIcon size={24} /> Guided boxing</span><span className="tiny">The voice calls combos and keeps time. Saves here when you finish.</span>
           </button>
           <button className="btn block box-choice" onClick={() => onPick(boxing)}>
             <span>Just log rounds</span><span className="tiny muted">Type in rounds you already did.</span>
@@ -80,7 +81,7 @@ export function AddExerciseSheet({ onClose, onPick, onGuidedBoxing }: { onClose:
         <SearchInput value={q} onChange={setQ} placeholder="Search by name, muscle or machine" />
         {!q && (
           <>
-            {onGuidedBoxing && <button className="btn block box-cta" onClick={onGuidedBoxing}>🥊 Guided boxing</button>}
+            {onGuidedBoxing && <button className="btn block box-cta" onClick={onGuidedBoxing}><GloveIcon size={24} /> Guided boxing</button>}
             <div className="row">
               <button className="btn sm grow" onClick={() => setScanning(true)}>📷 Scan machine</button>
               <button className="btn sm grow" onClick={() => setCreating(true)}>+ Custom exercise</button>
