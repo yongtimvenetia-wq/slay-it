@@ -70,7 +70,6 @@ function BoxingSetup({ prefs, setPrefs, onStart }: { prefs: Prefs; setPrefs: (p:
             <button key={p.v} className={`btn grow sm ${prefs.pace === p.v ? 'on' : ''}`} onClick={() => up({ pace: p.v })}>{p.label}</button>
           ))}
         </div>
-        <button className="btn sm ghost" onClick={async () => { unlockAudio(); await loadClips(); cue(comboClips([1, 2, 3, 'SL']), speakCombo([1, 2, 3, 'SL'])); }}>🔊 Test the voice</button>
       </div>
 
       <button className="btn primary block big-btn" onClick={async () => { unlockAudio(); await loadClips(); onStart(); }}>Start {prefs.minutes} min workout</button>
