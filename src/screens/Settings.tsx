@@ -1,23 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Dexie from 'dexie';
 import { useData, useNav, useSync } from '../lib/hooks';
-import { csvExport, exportAll, importAll, saveExercise, saveSettings } from '../lib/actions';
+import { saveExercise, saveSettings } from '../lib/actions';
 import { db } from '../lib/db';
 import {
   guestDataCount, importGuestData, resetPassword, setNewPassword, signInEmail, signOut, signUpEmail, syncNow,
 } from '../lib/sync';
 import { Stepper, Chevron } from '../components/ui';
 import type { Settings } from '../lib/types';
-import { useInstall } from '../lib/install';
 import { MY_EXERCISE_IDS } from '../lib/seed';
 
 export function SettingsScreen() {
-  const { settings, workouts, exMap } = useData();
+  const { settings } = useData();
   const nav = useNav();
   const sync = useSync();
-  const file = useRef<HTMLInputElement>(null);
   const upd = (p: Partial<Settings>) => saveSettings({ ...settings, ...p });
-  const install = useInstall();
 
   return (
     <div className="stack">
@@ -32,15 +29,6 @@ export function SettingsScreen() {
           </div>
           <Chevron dir="right" />
         </div>
-      </div>
-
-      <div className="card stack">
-        <div className="label">App on your phone</div>
-        {install.installed
-          ? <p className="small">Slay It is installed. You're using the app version right now.</p>
-          : install.canPrompt
-            ? <button className="btn primary block" onClick={install.prompt}>Install Slay It on this phone</button>
-            : <p className="small muted">To install: open this page in Chrome, tap ⋮, then Add to Home screen. If Chrome shows "Open in app" instead, Slay It is already installed; look for its icon on your home screen or in your app list.</p>}
       </div>
 
       <div className="card stack">
@@ -63,26 +51,6 @@ export function SettingsScreen() {
           </label>
         </div>
         <button className="btn sm" onClick={() => nav.go({ name: 'setup' })}>Review my starting setup</button>
-      </div>
-
-      <div className="card stack">
-        <div className="label">Backup and export</div>
-        <button className="btn block" onClick={exportAll}>Download a backup file</button>
-        <button className="btn block" onClick={() => file.current?.click()}>Restore from a backup file</button>
-        <button className="btn block" onClick={() => csvExport(workouts, exMap)}>Export workouts as a spreadsheet (CSV)</button>
-        <input ref={file} type="file" accept="application/json,.json" className="hidden" onChange={async (e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          try { const n = await importAll(await f.text()); nav.toast(`Restored ${n} items. Nothing was duplicated.`); }
-          catch (err) { alert(err instanceof Error ? err.message : 'Could not read that file.'); }
-          e.target.value = '';
-        }} />
-        <p className="tiny muted">Restoring merges with what's here. Newer copies win and nothing is duplicated.</p>
-      </div>
-
-      <div className="card stack">
-        <div className="label">Coming in phase two</div>
-        <p className="small muted">Scan a machine with your camera, and opt-in comparisons with published benchmarks.</p>
       </div>
 
       <div className="card stack">
