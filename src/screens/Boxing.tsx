@@ -45,7 +45,7 @@ function BoxingSetup({ prefs, setPrefs, onStart }: { prefs: Prefs; setPrefs: (p:
 
       <button className="btn block box-quick" onClick={async () => { unlockAudio(); await loadClips(); onStart(true); }}>
         <span className="box-quick-title">⚡ Quick cardio · 5 min</span>
-        <span className="tiny muted">30 seconds each of straights, hooks and uppercuts, no rest. Builds stamina.</span>
+        <span className="tiny muted">30 seconds each of straights, hooks and uppercuts, with a 15 second rest every 2 minutes. Builds stamina.</span>
       </button>
 
       <div className="card stack">
@@ -145,7 +145,11 @@ function BoxingPlayer({ prefs, quick, onExit }: { prefs: Prefs; quick: boolean; 
       if (seg.kind === 'ready') {
         [3, 2, 1].forEach((n) => { if (left <= n) once(`rb${n}`, () => beep(false)); });
       }
-      if (seg.kind === 'rest') {
+      if (seg.kind === 'rest' && quick) {
+        once(`in${i}`, () => { beep(true); setCombo(null); cue(['rest15'], 'Rest 15 seconds. Breathe.'); });
+        if (left <= 5) once(`r5${i}`, () => cue(['getReady'], 'Get ready.'));
+        [3, 2, 1].forEach((n) => { if (left <= n) once(`b${n}-${i}`, () => beep(false)); });
+      } else if (seg.kind === 'rest') {
         once(`in${i}`, () => { bell(); setCombo(null); setBurst(false); const n = (seg.round - 2) % REST_LINES.length; cue(['rest', `rest${n + 1}` as ClipKey], `Time! Rest 30 seconds. ${REST_LINES[n]}`, { gap: 0.4 }); });
         if (left <= 6) once(`r5${i}`, () => cue(lastRound ? ['getReady', 'lastRound'] : ['getReady', `round${seg.round}` as ClipKey], lastRound ? 'Get ready. Last round!' : `Get ready. Round ${seg.round}.`, { gap: 0.25 }));
         [3, 2, 1].forEach((n) => { if (left <= n) once(`b${n}-${i}`, () => beep(false)); });
@@ -277,7 +281,7 @@ function BoxingPlayer({ prefs, quick, onExit }: { prefs: Prefs; quick: boolean; 
             </div>
           ) : <div className="box-combo small muted">Get those hands up</div>
         )}
-        {seg?.kind === 'rest' && !finished && <div className="box-combo small muted">Next: {seg.round === rounds ? 'last round' : `round ${seg.round}`}</div>}
+        {seg?.kind === 'rest' && !finished && <div className="box-combo small muted">Next: {quick ? DRILL_LABEL[segs.find((x) => x.kind === 'work' && x.round === seg.round)?.drill ?? 'straight'] : seg.round === rounds ? 'last round' : `round ${seg.round}`}</div>}
       </div>
 
       {!finished && (

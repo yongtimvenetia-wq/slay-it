@@ -56,19 +56,24 @@ export function buildSegments(rounds: number): Segment[] {
 }
 
 // ---------- Quick cardio ----------
-// 5 minutes, no rest: 30 seconds each of straights, hooks and uppercuts on
-// repeat, finishing with one more block of straights.
+// 5 minutes: 30 seconds each of straights, hooks and uppercuts on repeat
+// (three times through), with a 15 second rest after every 2 minutes.
 
 export const QUICK_BLOCK_SEC = 30;
-export const QUICK_BLOCKS = 10;
+export const QUICK_BLOCKS = 9;
+export const QUICK_REST_SEC = 15;
+const QUICK_REST_AFTER = 4; // blocks between rests (2 minutes)
 const QUICK_ORDER: Drill[] = ['straight', 'hook', 'upper'];
 export const DRILL_LABEL: Record<Drill, string> = { straight: 'Straights', hook: 'Hooks', upper: 'Uppercuts' };
 export const drillCombo = (d: Drill): Move[] => (d === 'straight' ? [1, 2] : d === 'hook' ? [3, 4] : [5, 6]);
 
 export function buildQuickCardio(): Segment[] {
   const out: Segment[] = [{ kind: 'ready', round: 1, start: 0, dur: READY_SEC }];
+  let t = READY_SEC;
   for (let i = 0; i < QUICK_BLOCKS; i++) {
-    out.push({ kind: 'work', round: i + 1, start: READY_SEC + i * QUICK_BLOCK_SEC, dur: QUICK_BLOCK_SEC, drill: QUICK_ORDER[i % QUICK_ORDER.length] });
+    if (i > 0 && i % QUICK_REST_AFTER === 0) { out.push({ kind: 'rest', round: i + 1, start: t, dur: QUICK_REST_SEC }); t += QUICK_REST_SEC; }
+    out.push({ kind: 'work', round: i + 1, start: t, dur: QUICK_BLOCK_SEC, drill: QUICK_ORDER[i % QUICK_ORDER.length] });
+    t += QUICK_BLOCK_SEC;
   }
   return out;
 }

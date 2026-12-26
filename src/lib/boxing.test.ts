@@ -73,11 +73,11 @@ describe('voice clips', () => {
 
 import { buildQuickCardio, drillCombo } from './boxing';
 describe('quick cardio', () => {
-  it('is 5 minutes of 30 second blocks with no rest, cycling straights, hooks, uppercuts', () => {
+  it('is 5 minutes: three cycles of 30 second blocks with a 15 second rest every 2 minutes', () => {
     const s = buildQuickCardio();
     expect(totalSec(s) - s[0].dur).toBe(300);
-    expect(s.some((x) => x.kind === 'rest')).toBe(false);
-    expect(s.filter((x) => x.kind === 'work').map((x) => x.drill)).toEqual(['straight', 'hook', 'upper', 'straight', 'hook', 'upper', 'straight', 'hook', 'upper', 'straight']);
+    expect(s.filter((x) => x.kind === 'rest').map((x) => [x.start - s[0].dur, x.dur])).toEqual([[120, 15], [255, 15]]);
+    expect(s.filter((x) => x.kind === 'work').map((x) => x.drill)).toEqual(['straight', 'hook', 'upper', 'straight', 'hook', 'upper', 'straight', 'hook', 'upper']);
     expect(drillCombo('hook')).toEqual([3, 4]);
   });
 });
