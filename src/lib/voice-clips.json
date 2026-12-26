@@ -35,5 +35,9 @@
  "stop": "Stop. Back to combos.",
  "done": "Time! Workout complete. Amazing job. You slayed it!",
  "paused": "Paused.",
- "resume": "Back to it!"
+ "resume": "Back to it!",
+ "drillStraight": "Straight punches! One, two!",
+ "drillHook": "Hooks!",
+ "drillUpper": "Uppercuts!",
+ "rest15": "Rest fifteen seconds. Breathe."
 }

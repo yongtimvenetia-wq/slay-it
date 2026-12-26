@@ -5,6 +5,7 @@ import { Sheet, Stepper } from '../components/ui';
 import { logBoxing } from '../lib/actions';
 import {
   FOCUSES, LENGTHS, PACES, READY_SEC, REST_SEC, WORK_SEC, buildSegments, comboGapSec, moveLabel, pickCombo,
+  DRILL_LABEL, QUICK_BLOCKS, QUICK_BLOCK_SEC, buildQuickCardio, drillCombo, quickGapSec, type Drill,
   comboClips, roundsDone, roundsFor, segmentAt, speakCombo, totalSec, workSecDone, type Focus, type Move, type Pace,
 } from '../lib/boxing';
 import { beep, bell, cue, keepAwake, loadClips, silence, unlockAudio, wakeLockLost, type ClipKey } from '../lib/voice';
@@ -19,13 +20,13 @@ function loadPrefs(): Prefs {
 
 export function BoxingScreen() {
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
-  const [running, setRunning] = useState(false);
+  const [running, setRunning] = useState<null | 'guided' | 'quick'>(null);
   useEffect(() => { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }, [prefs]);
-  if (running) return <BoxingPlayer prefs={prefs} onExit={() => setRunning(false)} />;
-  return <BoxingSetup prefs={prefs} setPrefs={setPrefs} onStart={() => setRunning(true)} />;
+  if (running) return <BoxingPlayer prefs={prefs} quick={running === 'quick'} onExit={() => setRunning(null)} />;
+  return <BoxingSetup prefs={prefs} setPrefs={setPrefs} onStart={(quick) => setRunning(quick ? 'quick' : 'guided')} />;
 }
 
-function BoxingSetup({ prefs, setPrefs, onStart }: { prefs: Prefs; setPrefs: (p: Prefs) => void; onStart: () => void }) {
+function BoxingSetup({ prefs, setPrefs, onStart }: { prefs: Prefs; setPrefs: (p: Prefs) => void; onStart: (quick?: boolean) => void }) {
   const nav = useNav();
   // Start downloading the voice clips straight away.
   useEffect(() => { unlockAudio(); }, []);
@@ -41,6 +42,11 @@ function BoxingSetup({ prefs, setPrefs, onStart }: { prefs: Prefs; setPrefs: (p:
         <h1 className="row" style={{ gap: 10 }}><GloveIcon size={34} /> Let's hit the bag</h1>
         <p className="small muted mt">Put your headphones in. The app calls out combos and keeps time for you.</p>
       </div>
+
+      <button className="btn block box-quick" onClick={async () => { unlockAudio(); await loadClips(); onStart(true); }}>
+        <span className="box-quick-title">⚡ Quick cardio · 5 min</span>
+        <span className="tiny muted">30 seconds each of straights, hooks and uppercuts, with a 15 second rest every 2 minutes. Builds stamina.</span>
+      </button>
 
       <div className="card stack">
         <div className="label">How long?</div>
@@ -80,13 +86,13 @@ function BoxingSetup({ prefs, setPrefs, onStart }: { prefs: Prefs; setPrefs: (p:
 
 const REST_LINES = ['Breathe. Shake out your arms.', 'Nice work. Breathe.', 'Hands down, relax your shoulders.', 'Good job. Get some water if you need it.'];
 
-function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
+function BoxingPlayer({ prefs, quick, onExit }: { prefs: Prefs; quick: boolean; onExit: () => void }) {
   const nav = useNav();
-  const rounds = roundsFor(prefs.minutes);
-  const segs = useMemo(() => buildSegments(rounds), [rounds]);
+  const rounds = quick ? QUICK_BLOCKS : roundsFor(prefs.minutes);
+  const segs = useMemo(() => (quick ? buildQuickCardio() : buildSegments(rounds)), [rounds, quick]);
   const total = totalSec(segs);
   const warmup = prefs.minutes <= 5;
-  const focusLabel = FOCUSES.find((f) => f.v === prefs.focus)!.label;
+  const focusLabel = quick ? 'Quick cardio' : FOCUSES.find((f) => f.v === prefs.focus)!.label;
 
   const eng = useRef({ startWall: Date.now(), pausedAt: 0, pausedTotal: 0, fired: new Set<string>(), nextComboAt: 0, last: undefined as Move[] | undefined, burstUntil: 0, wallStart: Date.now() });
   const [t, setT] = useState(0);
@@ -139,12 +145,32 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
       if (seg.kind === 'ready') {
         [3, 2, 1].forEach((n) => { if (left <= n) once(`rb${n}`, () => beep(false)); });
       }
-      if (seg.kind === 'rest') {
+      if (seg.kind === 'rest' && quick) {
+        once(`in${i}`, () => { beep(true); setCombo(null); cue(['rest15'], 'Rest 15 seconds. Breathe.'); });
+        if (left <= 5) once(`r5${i}`, () => cue(['getReady'], 'Get ready.'));
+        [3, 2, 1].forEach((n) => { if (left <= n) once(`b${n}-${i}`, () => beep(false)); });
+      } else if (seg.kind === 'rest') {
         once(`in${i}`, () => { bell(); setCombo(null); setBurst(false); const n = (seg.round - 2) % REST_LINES.length; cue(['rest', `rest${n + 1}` as ClipKey], `Time! Rest 30 seconds. ${REST_LINES[n]}`, { gap: 0.4 }); });
         if (left <= 6) once(`r5${i}`, () => cue(lastRound ? ['getReady', 'lastRound'] : ['getReady', `round${seg.round}` as ClipKey], lastRound ? 'Get ready. Last round!' : `Get ready. Round ${seg.round}.`, { gap: 0.25 }));
         [3, 2, 1].forEach((n) => { if (left <= n) once(`b${n}-${i}`, () => beep(false)); });
       }
-      if (seg.kind === 'work') {
+      if (seg.kind === 'work' && seg.drill) {
+        // Quick cardio: name the punches at the start of each block, then
+        // keep the rhythm with quick calls until the block ends.
+        const d: Drill = seg.drill;
+        once(`in${i}`, () => {
+          if (seg.round === 1) bell(); else beep(true);
+          const clip: ClipKey = d === 'straight' ? 'drillStraight' : d === 'hook' ? 'drillHook' : 'drillUpper';
+          cue([clip], `${DRILL_LABEL[d]}!`);
+          setCombo(drillCombo(d));
+          e.nextComboAt = seg.start + 2;
+        });
+        if (lastRound && left <= 10) once(`w10${i}`, () => { cue(['lastTen'], 'Last 10 seconds! Empty the tank!'); e.nextComboAt = now + 2.6; });
+        if (now >= e.nextComboAt && left > 1.5) {
+          cue(comboClips(drillCombo(d)), speakCombo(drillCombo(d)), { gap: 0.08 });
+          e.nextComboAt = now + quickGapSec(prefs.pace);
+        }
+      } else if (seg.kind === 'work') {
         once(`in${i}`, () => {
           bell();
           cue(lastRound ? ['lastRound', 'go'] : [`round${seg.round}` as ClipKey, 'go'], lastRound ? 'Last round! Go!' : `Round ${seg.round}. Go!`, { gap: 0.2 });
@@ -206,7 +232,7 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
   const seg = cur?.seg;
   const left = cur ? Math.ceil(cur.left) : 0;
   const pct = Math.min(100, (t / total) * 100);
-  const phase = finished ? 'Done' : !seg ? '' : seg.kind === 'ready' ? 'Get ready' : seg.kind === 'rest' ? 'Rest' : `Round ${seg.round} of ${rounds}`;
+  const phase = finished ? 'Done' : !seg ? '' : seg.kind === 'ready' ? 'Get ready' : seg.kind === 'rest' ? 'Rest' : seg.drill ? `${DRILL_LABEL[seg.drill]} · ${seg.round} of ${rounds}` : `Round ${seg.round} of ${rounds}`;
 
   if (finished) {
     const e = eng.current;
@@ -221,8 +247,10 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
         onSave={async (n) => {
           const endedAt = Date.now();
           const complete = n >= rounds;
-          const note = `Guided boxing · ${focusLabel} · ${prefs.minutes} min · ${PACES.find((p) => p.v === prefs.pace)!.label} pace${complete ? '' : ' · stopped early'}`;
-          const r = await logBoxing({ startedAt: endedAt - Math.max(activeMs, 60000), endedAt, rounds: n, workSec: WORK_SEC, restSec: REST_SEC, note });
+          const note = quick
+            ? `Quick cardio boxing · 5 min${complete ? '' : ' · stopped early'}`
+            : `Guided boxing · ${focusLabel} · ${prefs.minutes} min · ${PACES.find((p) => p.v === prefs.pace)!.label} pace${complete ? '' : ' · stopped early'}`;
+          const r = await logBoxing({ startedAt: endedAt - Math.max(activeMs, 60000), endedAt, rounds: n, workSec: quick ? QUICK_BLOCK_SEC : WORK_SEC, restSec: quick ? 0 : REST_SEC, note });
           return { workoutId: r.workout.id, addedToActive: r.addedToActive };
         }}
         onDone={() => { onExit(); nav.go({ name: 'home' }); }}
@@ -236,7 +264,7 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
     <div className="stack box-player">
       <div className="row between">
         <div>
-          <div className="label">{focusLabel} · {prefs.minutes} min · {PACES.find((p) => p.v === prefs.pace)!.label}</div>
+          <div className="label">{quick ? 'Quick cardio · 5 min' : `${focusLabel} · ${prefs.minutes} min · ${PACES.find((p) => p.v === prefs.pace)!.label}`}</div>
         </div>
         {!finished && <button className="btn xs danger" onClick={askStop}>End</button>}
       </div>
@@ -253,7 +281,7 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
             </div>
           ) : <div className="box-combo small muted">Get those hands up</div>
         )}
-        {seg?.kind === 'rest' && !finished && <div className="box-combo small muted">Next: {seg.round === rounds ? 'last round' : `round ${seg.round}`}</div>}
+        {seg?.kind === 'rest' && !finished && <div className="box-combo small muted">Next: {quick ? DRILL_LABEL[segs.find((x) => x.kind === 'work' && x.round === seg.round)?.drill ?? 'straight'] : seg.round === rounds ? 'last round' : `round ${seg.round}`}</div>}
       </div>
 
       {!finished && (
@@ -276,7 +304,8 @@ function BoxingPlayer({ prefs, onExit }: { prefs: Prefs; onExit: () => void }) {
 /** Full rounds done, plus the current one if you got at least halfway. */
 function partialRounds(segs: ReturnType<typeof buildSegments>, t: number) {
   const full = roundsDone(segs, t);
-  return full + (workSecDone(segs, t) - full * WORK_SEC >= 30 ? 1 : 0);
+  const cur = segs.find((s) => s.kind === 'work' && t >= s.start && t < s.start + s.dur);
+  return full + (cur && t - cur.start >= cur.dur / 2 ? 1 : 0);
 }
 
 function FinishView({ early, rounds, doneRounds, activeMs, focusLabel, onSave, onDone, onOpen, onDiscard }: {

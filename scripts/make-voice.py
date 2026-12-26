@@ -5,7 +5,7 @@ so callouts are recorded clips played like the beeps. Uses the free Kokoro
 voice model (github.com/thewh1teagle/kokoro-onnx).
 
   pip install kokoro-onnx soundfile
-  python scripts/make-voice.py <kokoro.onnx> <voices.bin>
+  python scripts/make-voice.py <kokoro.onnx> <voices.bin> [--all]
 """
 import json, subprocess, sys, tempfile, os
 import soundfile as sf
@@ -16,6 +16,8 @@ k = Kokoro(model, voices)
 clips = json.load(open('src/lib/voice-clips.json'))
 os.makedirs('public/voice', exist_ok=True)
 for key, text in clips.items():
+    if os.path.exists(f'public/voice/{key}.mp3') and '--all' not in sys.argv:
+        continue  # keep existing clips; pass --all to remake every clip
     s, sr = k.create(text, voice='af_heart', speed=1.15, lang='en-us')
     with tempfile.NamedTemporaryFile(suffix='.wav') as w:
         sf.write(w.name, s, sr)

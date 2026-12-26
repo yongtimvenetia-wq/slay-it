@@ -34,8 +34,11 @@ export function roundsFor(minutes: number): number {
   return Math.max(1, Math.round((minutes * 60 + REST_SEC) / (WORK_SEC + REST_SEC)));
 }
 
+export type Drill = 'straight' | 'hook' | 'upper';
+
 export interface Segment {
   kind: 'ready' | 'work' | 'rest';
+  drill?: Drill; // Quick cardio: which punches this block uses
   round: number; // the round this belongs to (rest = rest before `round`)
   start: number; // seconds from the beginning
   dur: number;
@@ -51,6 +54,32 @@ export function buildSegments(rounds: number): Segment[] {
   }
   return out;
 }
+
+// ---------- Quick cardio ----------
+// 5 minutes: 30 seconds each of straights, hooks and uppercuts on repeat
+// (three times through), with a 15 second rest after every 2 minutes.
+
+export const QUICK_BLOCK_SEC = 30;
+export const QUICK_BLOCKS = 9;
+export const QUICK_REST_SEC = 15;
+const QUICK_REST_AFTER = 4; // blocks between rests (2 minutes)
+const QUICK_ORDER: Drill[] = ['straight', 'hook', 'upper'];
+export const DRILL_LABEL: Record<Drill, string> = { straight: 'Straights', hook: 'Hooks', upper: 'Uppercuts' };
+export const drillCombo = (d: Drill): Move[] => (d === 'straight' ? [1, 2] : d === 'hook' ? [3, 4] : [5, 6]);
+
+export function buildQuickCardio(): Segment[] {
+  const out: Segment[] = [{ kind: 'ready', round: 1, start: 0, dur: READY_SEC }];
+  let t = READY_SEC;
+  for (let i = 0; i < QUICK_BLOCKS; i++) {
+    if (i > 0 && i % QUICK_REST_AFTER === 0) { out.push({ kind: 'rest', round: i + 1, start: t, dur: QUICK_REST_SEC }); t += QUICK_REST_SEC; }
+    out.push({ kind: 'work', round: i + 1, start: t, dur: QUICK_BLOCK_SEC, drill: QUICK_ORDER[i % QUICK_ORDER.length] });
+    t += QUICK_BLOCK_SEC;
+  }
+  return out;
+}
+
+/** Seconds between "1, 2" style calls during a Quick cardio block. */
+export const quickGapSec = (pace: Pace) => ({ easy: 2.2, medium: 1.7, fast: 1.3 })[pace];
 
 export const totalSec = (segs: Segment[]) => { const l = segs[segs.length - 1]; return l.start + l.dur; };
 
