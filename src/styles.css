@@ -185,3 +185,5 @@ svg.chart { width: 100%; height: 160px; display: block; }
 .box-stat { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .box-stat.sm { font-size: 16px; padding-top: 6px; }
 .home-boxing { gap: 12px; font-size: 20px; }
+.box-quick { flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 18px; min-height: 72px; text-align: left; border-color: var(--lilac); }
+.box-quick-title { font-size: 17px; }

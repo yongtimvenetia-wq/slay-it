@@ -70,3 +70,14 @@ describe('voice clips', () => {
     for (let r = 1; r <= roundsFor(15); r++) expect(clips).toHaveProperty(`round${r}`);
   });
 });
+
+import { buildQuickCardio, drillCombo } from './boxing';
+describe('quick cardio', () => {
+  it('is 5 minutes of 30 second blocks with no rest, cycling straights, hooks, uppercuts', () => {
+    const s = buildQuickCardio();
+    expect(totalSec(s) - s[0].dur).toBe(300);
+    expect(s.some((x) => x.kind === 'rest')).toBe(false);
+    expect(s.filter((x) => x.kind === 'work').map((x) => x.drill)).toEqual(['straight', 'hook', 'upper', 'straight', 'hook', 'upper', 'straight', 'hook', 'upper', 'straight']);
+    expect(drillCombo('hook')).toEqual([3, 4]);
+  });
+});
