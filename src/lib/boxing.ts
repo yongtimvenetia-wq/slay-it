@@ -79,7 +79,6 @@ export function buildQuickCardio(): Segment[] {
 }
 
 /** Seconds between "1, 2" style calls during a Quick cardio block. */
-export const quickGapSec = (pace: Pace) => ({ easy: 2.2, medium: 1.7, fast: 1.3 })[pace];
 
 export const totalSec = (segs: Segment[]) => { const l = segs[segs.length - 1]; return l.start + l.dur; };
 

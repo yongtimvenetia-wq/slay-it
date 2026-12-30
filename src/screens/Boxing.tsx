@@ -5,7 +5,7 @@ import { Sheet, Stepper } from '../components/ui';
 import { logBoxing } from '../lib/actions';
 import {
   FOCUSES, LENGTHS, PACES, READY_SEC, REST_SEC, WORK_SEC, buildSegments, comboGapSec, moveLabel, pickCombo,
-  DRILL_LABEL, QUICK_BLOCKS, QUICK_BLOCK_SEC, buildQuickCardio, drillCombo, quickGapSec, type Drill,
+  DRILL_LABEL, QUICK_BLOCKS, QUICK_BLOCK_SEC, buildQuickCardio, drillCombo, type Drill,
   comboClips, roundsDone, roundsFor, segmentAt, speakCombo, totalSec, workSecDone, type Focus, type Move, type Pace,
 } from '../lib/boxing';
 import { beep, bell, cue, keepAwake, loadClips, silence, unlockAudio, wakeLockLost, type ClipKey } from '../lib/voice';
@@ -155,21 +155,16 @@ function BoxingPlayer({ prefs, quick, onExit }: { prefs: Prefs; quick: boolean; 
         [3, 2, 1].forEach((n) => { if (left <= n) once(`b${n}-${i}`, () => beep(false)); });
       }
       if (seg.kind === 'work' && seg.drill) {
-        // Quick cardio: name the punches at the start of each block, then
-        // keep the rhythm with quick calls until the block ends.
+        // Quick cardio: say the punches once at the start of each block,
+        // then stay quiet until a 5 second reminder near the end.
         const d: Drill = seg.drill;
         once(`in${i}`, () => {
           if (seg.round === 1) bell(); else beep(true);
           const clip: ClipKey = d === 'straight' ? 'drillStraight' : d === 'hook' ? 'drillHook' : 'drillUpper';
-          cue([clip], `${DRILL_LABEL[d]}!`);
+          cue([clip], speakCombo(drillCombo(d)));
           setCombo(drillCombo(d));
-          e.nextComboAt = seg.start + 2;
         });
-        if (lastRound && left <= 10) once(`w10${i}`, () => { cue(['lastTen'], 'Last 10 seconds! Empty the tank!'); e.nextComboAt = now + 2.6; });
-        if (now >= e.nextComboAt && left > 1.5) {
-          cue(comboClips(drillCombo(d)), speakCombo(drillCombo(d)), { gap: 0.08 });
-          e.nextComboAt = now + quickGapSec(prefs.pace);
-        }
+        if (left <= 5) once(`w5${i}`, () => cue([lastRound ? 'lastFive' : 'five'], lastRound ? 'Last 5 seconds! Empty the tank!' : '5 seconds left!'));
       } else if (seg.kind === 'work') {
         once(`in${i}`, () => {
           bell();
